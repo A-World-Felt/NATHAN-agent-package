@@ -345,6 +345,7 @@ The build produces `dist/index.js` **and** `dist/index.d.ts`. ESM + `NodeNext` p
 
 | Document | Contents |
 |---|---|
+| [`examples/navigation/`](./examples/navigation) | a runnable demo: an agent navigating a simulated application, in one command |
 | [ROADMAP.md](./ROADMAP.md) | the 4 versions and the target tree map |
 | [CONTRIBUTING.md](./CONTRIBUTING.md) | branches, commits, PRs, file/architecture/versioning conventions |
 | [`docs/decisions/`](./docs/decisions) | the ADRs, the *why* of each choice |
