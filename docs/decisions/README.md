@@ -39,7 +39,7 @@ Scope of this series: the `@a-world-felt/nathan-agent-core` package only.
 |---|---|
 | V2 provider (tool-call quality / cost per token / latency) | before the 2nd provider's PR |
 | Real `TokenCounter` implementation (model family) | when the heuristic shows its limits |
-| Memory boundary: transparent `ContextStrategy` vs agentic memory tools | V3. Constraints it must respect: [ADR-AGENT-0016](ADR-AGENT-0016-context-strategies-behind-one-port.md) (the three-member port, composition behind it, the store's own subpath). Framing: docs/theory/2026-07-22-context-memory-and-termination-separation.md |
+| Memory boundary: transparent `ContextStrategy` vs agentic memory tools | V3. Constraints it must respect: [ADR-AGENT-0016](ADR-AGENT-0016-context-strategies-behind-one-port.md) (the three-member port, composition behind it, the store's own subpath). Framing: `docs/theory/memory/README.md` |
 | Execution in a container | not before a consumer exposes a shell |
 | User approval before writing | when the IDE repo needs it |
 | Reusable/restylable UI component (`./ui`) | after IDE integration surfaces the real shape needed ([ADR-AGENT-0018](ADR-AGENT-0018-demo-app-not-shipped-ui-component.md)) |

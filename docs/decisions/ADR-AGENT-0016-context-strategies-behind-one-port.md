@@ -13,7 +13,7 @@ There are many ways to manage it: keep the newest messages, summarize on saturat
 
 **Yet the contract freezes now.** `ContextStrategy` is published and the loop is written against it: adding a required method to a published interface breaks every implementer, the consumer's own adapters included. This is the constraint that already shaped the LLM port (ADR-AGENT-0013). The member surface has to be right while there is one implementation to migrate, not five.
 
-**And the memory architecture is deliberately deferred to V3** (`docs/theory/2026-07-22-context-memory-and-termination-separation.md`, and the *Upcoming decisions* section of `docs/decisions/README.md`). Memory has two non-exclusive faces: transparent retrieval into the window, where the agent is unaware memory exists, and agentic memory, driven by the agent through `remember` / `recall` tools. The V3 decision may land on either or on both. The context contract must survive whichever way it goes, with no breaking change.
+**And the memory architecture is deliberately deferred to V3** (`docs/theory/memory/README.md`, and the *Upcoming decisions* section of `docs/decisions/README.md`). Memory has two non-exclusive faces: transparent retrieval into the window, where the agent is unaware memory exists, and agentic memory, driven by the agent through `remember` / `recall` tools. The V3 decision may land on either or on both. The context contract must survive whichever way it goes, with no breaking change.
 
 ## Options considered
 
@@ -178,7 +178,7 @@ Whatever V3 decides, the engine and the contract stay as they are.
 - Rests on ADR-AGENT-0008 (token counting behind a port, the heuristic as the V1 counter) and ADR-AGENT-0012 (no `./context` subpath until a real need appears, `Message` owned by `llm`).
 - Coordinates with ADR-AGENT-0011 and ADR-AGENT-0014: the forced landing and the termination scaffolding write into the history, before `build()`.
 - Same empirical method as ADR-AGENT-0014, same runner-agnostic harness constraint as ADR-AGENT-0006.
-- Pre-decisional framing: `docs/theory/2026-07-22-context-memory-and-termination-separation.md`. The V3 memory ADR inherits the constraints recorded here.
+- Pre-decisional framing: `docs/theory/memory/README.md`. The V3 memory ADR inherits the constraints recorded here.
 
 ## Open questions
 

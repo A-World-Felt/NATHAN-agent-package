@@ -66,7 +66,7 @@ a tool argument is a plain value and never its own schema, is the entire differe
 7-out-of-13 measured before that sentence existed and the 13-out-of-13 measured after. The two
 failure modes it fixed, what they looked like, and the general principle behind the fix are
 written up in
-[`docs/theory/2026-08-03-prompt-engineering-for-tool-calls.md`](../../docs/theory/2026-08-03-prompt-engineering-for-tool-calls.md),
+[`docs/theory/prompt-engineering/`](../../docs/theory/prompt-engineering/README.md),
 where this measurement is the example. `OLLAMA_MODEL=qwen2.5:7b` (see "Configuration" below)
 remains a further, larger lever if either failure mode ever resurfaces.
 

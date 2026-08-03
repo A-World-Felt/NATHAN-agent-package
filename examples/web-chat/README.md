@@ -59,7 +59,7 @@ Three panels, three different questions about the same run:
     model answering from nothing rather than acting. Measured now at 13 successes out of 13 fresh
     runs of `examples/navigation`'s equivalent CLI request, so seeing this failure mode here is
     unlikely, not impossible; what changed and why is in
-    [`docs/theory/2026-08-03-prompt-engineering-for-tool-calls.md`](../../docs/theory/2026-08-03-prompt-engineering-for-tool-calls.md).
+    [`docs/theory/prompt-engineering/`](../../docs/theory/prompt-engineering/README.md).
     `VITE_OLLAMA_MODEL=qwen2.5:7b` remains a further lever if it resurfaces; the trade is a slower
     pull and a slower first response.
   - **Context**: a live view of the window by default, one row per message currently kept, a

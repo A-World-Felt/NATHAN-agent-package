@@ -3,8 +3,8 @@
 - **Type**: theory / reference, **non-decisional**
 - **Date**: 2026-07-22
 - **Author**: Arthur-Olivier Fortin
-- **Status**: living reference. Pre-decisional reasoning that **feeds a future memory ADR (V3 horizon)** and complements [ADR-AGENT-0014](../decisions/ADR-AGENT-0014-configurable-termination-strategy.md) § *To watch*.
-- **Related**: [ADR-AGENT-0003](../decisions/ADR-AGENT-0003-loop-termination-state-machine.md), [ADR-AGENT-0011](../decisions/ADR-AGENT-0011-budget-and-graceful-landing.md), [ADR-AGENT-0014](../decisions/ADR-AGENT-0014-configurable-termination-strategy.md); the `context/` framework (`sliding-window` V1, `memory` V3); [ADR-AGENT-0008](../decisions/ADR-AGENT-0008-token-counting-behind-a-port.md).
+- **Status**: living reference. Pre-decisional reasoning that **feeds a future memory ADR (V3 horizon)** and complements [ADR-AGENT-0014](../../decisions/ADR-AGENT-0014-configurable-termination-strategy.md) § *To watch*.
+- **Related**: [ADR-AGENT-0003](../../decisions/ADR-AGENT-0003-loop-termination-state-machine.md), [ADR-AGENT-0011](../../decisions/ADR-AGENT-0011-budget-and-graceful-landing.md), [ADR-AGENT-0014](../../decisions/ADR-AGENT-0014-configurable-termination-strategy.md); the `context/` framework (`sliding-window` V1, `memory` V3); [ADR-AGENT-0008](../../decisions/ADR-AGENT-0008-token-counting-behind-a-port.md).
 
 ## Why this document exists
 

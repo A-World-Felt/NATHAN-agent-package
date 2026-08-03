@@ -4,7 +4,7 @@
 - **Date**: 2026-07-22
 - **Author**: Arthur-Olivier Fortin
 - **Status**: living reference. The sources are external provider contracts and may drift; verify a specific field value before relying on it.
-- **Feeds**: [ADR-AGENT-0014](../decisions/ADR-AGENT-0014-configurable-termination-strategy.md), which decides what we *do* with this.
+- **Feeds**: [ADR-AGENT-0014](../../decisions/ADR-AGENT-0014-configurable-termination-strategy.md), which decides what we *do* with this.
 
 ## Why this document exists
 

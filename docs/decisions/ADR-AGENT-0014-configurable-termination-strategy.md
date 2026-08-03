@@ -5,7 +5,7 @@
 - **Deciders**: Arthur-Olivier Fortin
 - **Scope**: `@a-world-felt/nathan-agent-core`
 - **Complements**: [ADR-AGENT-0003](ADR-AGENT-0003-loop-termination-state-machine.md) and [ADR-AGENT-0011](ADR-AGENT-0011-budget-and-graceful-landing.md). The **nominal path stays unchanged**: native termination (empty `toolCalls` ⇒ `"completed"`) and budget → graceful landing. This ADR adds one thing: the termination *mechanism* becomes an opt-in, measured strategy.
-- **Theory**: [Agent-loop termination across providers](../theory/2026-07-22-agent-loop-termination-across-providers.md): the provider evidence this decision rests on.
+- **Theory**: [Agent-loop termination across providers](../theory/termination/README.md): the provider evidence this decision rests on.
 
 ## Context
 
