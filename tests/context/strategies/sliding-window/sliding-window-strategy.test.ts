@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { SlidingWindowStrategy, HeuristicTokenCounter } from "../../../../dist/context/index.js";
-import type { TokenCounter } from "../../../../dist/context/index.js";
+import type { TokenCounter, SlidingWindowReport } from "../../../../dist/context/index.js";
 import type { Message } from "../../../../dist/llm/index.js";
 
 // One token per message, so a budget in this file reads directly as "how many messages fit".
@@ -20,8 +20,8 @@ const ANSWER: Message = { role: "assistant", content: "tu es dans les reglages" 
 const USER_2: Message = { role: "user", content: "mets le theme sombre" };
 
 /** Build a strategy whose budget is expressed in messages, via the stub counter. */
-function windowOf(maxTokens: number): SlidingWindowStrategy {
-  return new SlidingWindowStrategy({ maxTokens, counter: oneTokenPerMessage });
+function windowOf(maxTokens: number, onBuild?: (report: SlidingWindowReport) => void): SlidingWindowStrategy {
+  return new SlidingWindowStrategy({ maxTokens, counter: oneTokenPerMessage, onBuild });
 }
 
 /** No `tool` message may appear without the `assistant` call it answers, earlier in the list. */
@@ -116,4 +116,73 @@ test("observe() resolves and changes nothing observable", async () => {
   const afterObserve = await context.build(history);
   assert.equal(observed, undefined);
   assert.deepEqual(afterObserve, beforeObserve);
+});
+
+test("build() works the same with or without onBuild wired", async () => {
+  // Not just "does not crash": the strategy's own output is identical either way, config built
+  // by hand with config.onBuild left undefined against the same call through windowOf().
+  const bare = new SlidingWindowStrategy({ maxTokens: 10, counter: oneTokenPerMessage });
+  const built = await bare.build([SYSTEM, USER_1]);
+  assert.deepEqual(built, await windowOf(10).build([SYSTEM, USER_1]));
+  assert.deepEqual(built, [SYSTEM, USER_1]);
+});
+
+test("a throwing onBuild does not fail build(), and still returns the kept messages", async () => {
+  const context = windowOf(10, () => {
+    throw new Error("boom");
+  });
+  const built = await context.build([SYSTEM, USER_1]);
+  assert.deepEqual(built, [SYSTEM, USER_1]);
+});
+
+test("onBuild reports what was kept and what was dropped", async () => {
+  const reports: SlidingWindowReport[] = [];
+  const built = await windowOf(2, (report) => reports.push(report)).build([USER_1, ANSWER, USER_2]);
+
+  assert.equal(reports.length, 1);
+  const [report] = reports;
+  assert.deepEqual(report.kept, built);
+  assert.deepEqual(report.kept, [ANSWER, USER_2]);
+  assert.deepEqual(report.dropped, [USER_1]);
+  assert.deepEqual(report.pinned, []);
+  assert.deepEqual(report.input, [USER_1, ANSWER, USER_2]);
+});
+
+test("onBuild separates pinned system messages from the rest of what was kept", async () => {
+  const reports: SlidingWindowReport[] = [];
+  await windowOf(3, (report) => reports.push(report)).build([SYSTEM, USER_1, ANSWER, USER_2]);
+
+  const [report] = reports;
+  assert.deepEqual(report.pinned, [SYSTEM]);
+  assert.deepEqual(report.kept, [SYSTEM, ANSWER, USER_2]);
+  assert.deepEqual(report.dropped, [USER_1]);
+});
+
+test("onBuild reports tokensUsed against the strategy's own counter, and maxTokens as configured", async () => {
+  const reports: SlidingWindowReport[] = [];
+  // oneTokenPerMessage: two kept messages cost 2, whatever the configured budget was.
+  await windowOf(10, (report) => reports.push(report)).build([USER_1, ANSWER]);
+
+  const [report] = reports;
+  assert.equal(report.tokensUsed, 2);
+  assert.equal(report.maxTokens, 10);
+});
+
+test("onBuild counts calls from 1, once per build()", async () => {
+  const reports: SlidingWindowReport[] = [];
+  const context = windowOf(10, (report) => reports.push(report));
+  await context.build([USER_1]);
+  await context.build([USER_1, ANSWER]);
+  await context.build([USER_1, ANSWER, USER_2]);
+
+  assert.deepEqual(reports.map((report) => report.callNumber), [1, 2, 3]);
+});
+
+test("onBuild still fires, with empty lists, when the input history is empty", async () => {
+  const reports: SlidingWindowReport[] = [];
+  await windowOf(10, (report) => reports.push(report)).build([]);
+
+  assert.equal(reports.length, 1);
+  const [report] = reports;
+  assert.deepEqual(report, { callNumber: 1, input: [], pinned: [], kept: [], dropped: [], tokensUsed: 0, maxTokens: 10 });
 });

@@ -6,6 +6,32 @@ export type SlidingWindowConfig = {
   maxTokens: number;
   /** How to measure a message list. `HeuristicTokenCounter` is the V1 default (ADR-AGENT-0008). */
   counter: TokenCounter;
+  /**
+   * Called after every `build()`, with what that call kept and dropped. Not part of
+   * `ContextStrategy`: the port stays closed under composition (ADR-AGENT-0016), and a reporting
+   * shape general enough for every future strategy cannot be designed from a single
+   * implementation. A consumer that wants to show what this strategy is doing (a debugging panel,
+   * for instance) reads it here; nothing else changes.
+   */
+  onBuild?: (report: SlidingWindowReport) => void;
+};
+
+/** What one `build()` call did, for a consumer watching this strategy work. */
+export type SlidingWindowReport = {
+  /** Which call this is, counting from 1 since this strategy instance was constructed. */
+  callNumber: number;
+  /** The history this call received, before anything was kept or dropped. */
+  input: Message[];
+  /** The leading `system` messages: always kept, never subject to the budget. */
+  pinned: Message[];
+  /** The full list this call returned: `pinned` plus whatever else fit the budget. */
+  kept: Message[];
+  /** The `input` messages that did not make it into `kept`. */
+  dropped: Message[];
+  /** The token cost of `kept`, as this strategy's own counter measured it. */
+  tokensUsed: number;
+  /** This strategy's budget, carried on the report so it reads standalone. */
+  maxTokens: number;
 };
 
 /**
@@ -30,21 +56,56 @@ type AtomicUnit = Message[];
 export class SlidingWindowStrategy implements ContextStrategy {
   readonly maxTokens: number;
   private readonly counter: TokenCounter;
+  private readonly onBuild?: (report: SlidingWindowReport) => void;
+  private callCount = 0;
 
   constructor(config: SlidingWindowConfig) {
     this.maxTokens = config.maxTokens;
     this.counter = config.counter;
+    this.onBuild = config.onBuild;
   }
 
   async build(history: Message[]): Promise<Message[]> {
-    if (history.length === 0) return [];
+    if (history.length === 0) {
+      this.reportBuild(history, [], []);
+      return [];
+    }
 
     const pinned = leadingSystemMessages(history);
     const rest = history.slice(pinned.length);
     const units = toAtomicUnits(rest);
     const selected = this.selectNewestUnitsThatFit(pinned, units);
+    const kept = [...pinned, ...selected.flat()];
 
-    return [...pinned, ...selected.flat()];
+    this.reportBuild(history, pinned, kept);
+    return kept;
+  }
+
+  /**
+   * Builds and emits a `SlidingWindowReport`, skipping the work entirely when nobody listens.
+   *
+   * Guarded the same way `step()` guards `observe()` (ADR-AGENT-0016): a consumer's own reporting
+   * code is not this strategy's business to crash on. Losing a trace is less bad than losing the
+   * answer to whoever asked for a window to be focused.
+   */
+  private reportBuild(input: Message[], pinned: Message[], kept: Message[]): void {
+    this.callCount += 1;
+    if (this.onBuild === undefined) return;
+    const keptSet = new Set(kept);
+    const dropped = input.filter((message) => !keptSet.has(message));
+    try {
+      this.onBuild({
+        callNumber: this.callCount,
+        input,
+        pinned,
+        kept,
+        dropped,
+        tokensUsed: this.counter.count(kept),
+        maxTokens: this.maxTokens,
+      });
+    } catch {
+      return;
+    }
   }
 
   // A literal no-op: this strategy remembers nothing between turns. Present as of V1 because

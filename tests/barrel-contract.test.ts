@@ -14,6 +14,7 @@ import type {
   CompletionOptions,
   LLMProvider,
   ModelInfo,
+  SlidingWindowReport,
   StopReason,
   Tool,
   ToolCall,
@@ -108,6 +109,25 @@ test("`.` exposes the tool port and the types a dispatch needs", async () => {
   assert.equal(definition.parameters, echo.schema);
   assert.equal(result.toolCallId, "call-1");
   assert.equal(result.content, "ok");
+});
+
+// Same reasoning as the port and tool type tests above: `SlidingWindowReport` is a type, so
+// `node --test` cannot see it leave the barrel. Pinned by annotating `onBuild`'s own parameter,
+// a value the strategy itself produces, not a literal written alongside.
+test("`.` exposes SlidingWindowReport, the sliding window strategy's own reporting shape", async () => {
+  let seen: SlidingWindowReport | undefined;
+  const strategy = new root.SlidingWindowStrategy({
+    maxTokens: 1_000,
+    counter: new root.HeuristicTokenCounter(),
+    onBuild: (report: SlidingWindowReport) => {
+      seen = report;
+    },
+  });
+
+  await strategy.build([{ role: "user", content: "hi" }]);
+
+  assert.equal(seen?.callNumber, 1);
+  assert.equal(seen?.maxTokens, 1_000);
 });
 
 test("`./llm` does not carry the context layer", () => {
