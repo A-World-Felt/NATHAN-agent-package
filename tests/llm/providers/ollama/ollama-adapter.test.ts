@@ -272,3 +272,24 @@ test("role:'tool' message forwards only role and content, dropping toolCallId", 
   await p.complete([{ role: "tool", content: "result", toolCallId: "call_1" }], { model: MODEL });
   assert.deepEqual(sentMessages, [{ role: "tool", content: "result" }]);
 });
+
+test("the default fetch (no config.fetch given) is bound, not just referenced", async () => {
+  // Calling an unbound `fetch` as `this.fetchFn(...)` loses its receiver: a browser's native
+  // implementation throws "Illegal invocation" the moment the receiver is not `window`. Node does
+  // not enforce that, so the bug stayed invisible here, but the receiver itself is still
+  // observable by replacing the global with a spy, which is what this test does instead of
+  // starting a browser.
+  const original = globalThis.fetch;
+  let receiver: unknown;
+  globalThis.fetch = function (this: unknown) {
+    receiver = this;
+    return Promise.resolve(new Response(JSON.stringify(COMPLETE_BODY), { status: 200 }));
+  } as unknown as typeof fetch;
+  try {
+    const p = new OllamaLLMProvider({ models: DECLARED });
+    await p.complete([{ role: "user", content: "hi" }], { model: MODEL });
+  } finally {
+    globalThis.fetch = original;
+  }
+  assert.equal(receiver, globalThis, "an unbound fetch would have been called with the provider instance as `this`");
+});

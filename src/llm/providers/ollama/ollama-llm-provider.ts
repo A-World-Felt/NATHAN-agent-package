@@ -48,7 +48,11 @@ export class OllamaLLMProvider implements LLMProvider {
   constructor(config: OllamaConfig) {
     this.declaredModels = config.models;
     this.baseURL = config.baseURL ?? process.env.OLLAMA_HOST ?? "http://localhost:11434";
-    this.fetchFn = config.fetch ?? fetch;
+    // Bound: the global `fetch` called as `this.fetchFn(...)` loses its receiver, and a browser's
+    // implementation throws "Illegal invocation" the moment it is not `window`. Node's does not
+    // enforce that, which is why this stayed unnoticed until a browser consumer called it (see the
+    // regression test in ollama-adapter.test.ts).
+    this.fetchFn = config.fetch ?? fetch.bind(globalThis);
   }
 
   models(): ModelInfo[] {
