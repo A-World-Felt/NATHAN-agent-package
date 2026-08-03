@@ -2,3 +2,4 @@
 // the ./testing subpath (placement rule 6, CLAUDE.md), never through the `.` or `./llm` barrel.
 export * from "./fake-app.js";
 export * from "./define-scenario.js";
+export * from "./run-scenario.js";
