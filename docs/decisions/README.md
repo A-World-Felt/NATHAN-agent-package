@@ -32,6 +32,7 @@ Scope of this series: the `@a-world-felt/nathan-agent-core` package only.
 | [ADR-AGENT-0016](ADR-AGENT-0016-context-strategies-behind-one-port.md) | Context strategies are implementations of one port | ✅ Accepted | 2026-07-27 |
 | [ADR-AGENT-0017](ADR-AGENT-0017-provider-is-the-vendor-models-declared.md) | The provider is the vendor, the model travels per call, models are declared | ✅ Accepted, partially supersedes 0013 | 2026-07-29 |
 | [ADR-AGENT-0018](ADR-AGENT-0018-demo-app-not-shipped-ui-component.md) | A demo app in `examples/`, not a shipped UI component | ✅ Accepted | 2026-08-03 |
+| [ADR-AGENT-0019](ADR-AGENT-0019-message-shape-belongs-to-the-llm-port.md) | The message list belongs to the LLM port, not to agent | ✅ Accepted, complements 0012 | 2026-08-03 |
 
 ## Upcoming decisions
 
@@ -43,6 +44,7 @@ Scope of this series: the `@a-world-felt/nathan-agent-core` package only.
 | Execution in a container | not before a consumer exposes a shell |
 | User approval before writing | when the IDE repo needs it |
 | Reusable/restylable UI component (`./ui`) | after IDE integration surfaces the real shape needed ([ADR-AGENT-0018](ADR-AGENT-0018-demo-app-not-shipped-ui-component.md)) |
+| Reasoning/thinking tokens exposed separately from `content` (`LLMResponse`, per-model capability) | when a provider that exposes them lands. Today they are undistinguished content if present at all (see [ADR-AGENT-0019](ADR-AGENT-0019-message-shape-belongs-to-the-llm-port.md) discussion, and ADR-AGENT-0011's "reasoning is not a loop state" table) |
 
 ## Sources
 
