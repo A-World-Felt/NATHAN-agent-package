@@ -31,6 +31,7 @@ Scope of this series: the `@a-world-felt/nathan-agent-core` package only.
 | [ADR-AGENT-0015](ADR-AGENT-0015-shipped-provider-contract-test.md) | The package ships a provider contract test | ✅ Accepted, checked invariant set amended by 0017 | 2026-07-24 |
 | [ADR-AGENT-0016](ADR-AGENT-0016-context-strategies-behind-one-port.md) | Context strategies are implementations of one port | ✅ Accepted | 2026-07-27 |
 | [ADR-AGENT-0017](ADR-AGENT-0017-provider-is-the-vendor-models-declared.md) | The provider is the vendor, the model travels per call, models are declared | ✅ Accepted, partially supersedes 0013 | 2026-07-29 |
+| [ADR-AGENT-0018](ADR-AGENT-0018-demo-app-not-shipped-ui-component.md) | A demo app in `examples/`, not a shipped UI component | ✅ Accepted | 2026-08-03 |
 
 ## Upcoming decisions
 
@@ -41,6 +42,7 @@ Scope of this series: the `@a-world-felt/nathan-agent-core` package only.
 | Memory boundary: transparent `ContextStrategy` vs agentic memory tools | V3. Constraints it must respect: [ADR-AGENT-0016](ADR-AGENT-0016-context-strategies-behind-one-port.md) (the three-member port, composition behind it, the store's own subpath). Framing: docs/theory/2026-07-22-context-memory-and-termination-separation.md |
 | Execution in a container | not before a consumer exposes a shell |
 | User approval before writing | when the IDE repo needs it |
+| Reusable/restylable UI component (`./ui`) | after IDE integration surfaces the real shape needed ([ADR-AGENT-0018](ADR-AGENT-0018-demo-app-not-shipped-ui-component.md)) |
 
 ## Sources
 
