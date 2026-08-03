@@ -47,11 +47,20 @@ test("`./testing` exposes the fake and the provider contract check", () => {
   assert.equal(typeof testing.checkProviderContract, "function");
 });
 
+test("`./testing` exposes the scenario harness", () => {
+  assert.equal(typeof testing.fakeApp, "function");
+  assert.equal(typeof testing.defineScenario, "function");
+  assert.equal(typeof testing.runScenario, "function");
+});
+
 test("`.` and `./llm` do not leak the testing surface", () => {
   for (const barrel of [root, llm]) {
     const surface = barrel as Record<string, unknown>;
     assert.equal(surface.FakeLLMProvider, undefined);
     assert.equal(surface.checkProviderContract, undefined);
+    assert.equal(surface.fakeApp, undefined);
+    assert.equal(surface.defineScenario, undefined);
+    assert.equal(surface.runScenario, undefined);
   }
 });
 
