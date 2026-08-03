@@ -18,3 +18,6 @@ dist/
 
 # scratch local : lecture des tâches JIRA via le package (contient un .env copié)
 _jira-scratch/
+
+# artefacts de session laissés par un pilotage navigateur (Playwright MCP)
+.playwright-mcp/
