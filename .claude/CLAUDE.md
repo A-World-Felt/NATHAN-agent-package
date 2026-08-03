@@ -109,7 +109,7 @@ src/
       use-cases/step.ts           one iteration; a function, but it calls ports
       use-cases/agentic-llm.ts    AgenticLLM, a CLASS (public API)
       use-cases/voice-agentic-llm.ts   VoiceAgenticLLM (V4)
-    testing/                      the agent test harness (→ ./testing); names TBD
+    testing/                      the agent test harness (→ ./testing)
       fake-app.ts                   shared-state simulator (≠ mock)
       define-scenario.ts
       run-scenario.ts
