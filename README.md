@@ -98,7 +98,7 @@ Four subpaths, **opt-in**: an agent receives only what you pass it, nothing impl
 | `.` | engine, ports, types, **the agentic loop** (**no disk access**, importable anywhere) | **available** (contract models, LLM layer, context layer, tools port, agent layer) |
 | `./llm` | LLM layer: the `LLMProvider` port, `OllamaLLMProvider`, the `PROVIDERS` registry + `resolveProvider`, and the LLM models | **available** |
 | `./tools` | generic file tools (coupled to `fs`, opt-in) | **empty**: it resolves, and exports nothing yet |
-| `./testing` | test harness: `FakeLLMProvider` + `checkProviderContract` (simulator, scenarios coming) | **available** (`FakeLLMProvider`, `checkProviderContract`) |
+| `./testing` | test harness: `FakeLLMProvider` + `checkProviderContract`, the fakeApp simulator, `defineScenario` and `runScenario` | **available** (`FakeLLMProvider`, `checkProviderContract`, `fakeApp`, `defineScenario`, `runScenario`) |
 
 > `./tools` is declared in the `exports` map because the entry points are a design choice (`ADR-AGENT-0002`), and it now resolves to a real, empty module. It carries **no symbol** until the file tools land, so importing it is safe but pointless. Note the split: the tools **port** and the dispatcher are pure and ship from `.`; only the concrete tools that touch the disk will live behind `./tools`.
 
