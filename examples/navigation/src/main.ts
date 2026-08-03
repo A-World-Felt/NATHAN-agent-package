@@ -2,7 +2,7 @@
  * A demo of `@a-world-felt/nathan-agent-core`, consumed exactly as a real project consumes it:
  * through the package's public entry point, never through a relative path into its `dist/`.
  *
- * It gives an agent three tools over a simulated application, asks it "amène-moi aux réglages",
+ * It gives an agent four tools over a simulated desktop, asks it to "focus the settings window",
  * and prints each iteration: the call the model chose, the result it read back, and the answer it
  * concluded with. The simulator's final state is what proves the tools really shared one state.
  */
@@ -19,23 +19,21 @@ import {
 // Node runs this file directly and strips the types, so there is no build step and no emitted
 // file: a relative import names what exists on disk, `.ts`. Inside the package, which is
 // compiled, the same import carries `.js`.
-import { createSimulatedApp, type AppState } from "./simulated-app.ts";
+import { createSimulatedDesktop, type DesktopState } from "./simulated-desktop.ts";
 
-/** What the demo asks for, the scenario the design documents use throughout. */
-const REQUEST = "amène-moi aux réglages";
+/** What the demo asks for, deliberately generic (see `simulated-desktop.ts`). */
+const REQUEST = "focus the settings window";
 
 const DEFAULT_OLLAMA_HOST = "http://localhost:11434";
 const DEFAULT_MODEL = "qwen2.5:0.5b";
 
-/**
- * The agent's system prompt, in French: it is read by the model on behalf of a French-speaking
- * user, so the product's language wins over the repository's.
- */
+/** The agent's system prompt: no product of this package's own, so nothing here is domain-specific. */
 const PROMPT = [
-  "Tu es l'assistant de navigation de NATHAN, un environnement de programmation accessible.",
-  "La personne qui te parle ne voit pas l'écran : elle dicte ce qu'elle veut, et c'est toi qui agis.",
-  "Sers-toi des outils pour savoir où elle se trouve et pour l'amener sur la bonne page.",
-  "Quand c'est fait, réponds en une phrase, en français, en disant où elle se trouve maintenant.",
+  "You control a simulated desktop application on someone's behalf.",
+  "Use the tools to check which window is focused, and to focus the one they ask for.",
+  "When you call a tool, give each argument its actual value, for example a window name is a",
+  "plain word like \"settings\", never the argument's own description or type.",
+  "Once you're done, reply in one sentence naming the window that is now focused.",
 ].join(" ");
 
 /** The library reads `process.env`; loading a `.env` would be the application's job, not its own. */
@@ -51,18 +49,18 @@ if (!isReachable) {
 }
 
 async function runDemo(): Promise<void> {
-  const app = createSimulatedApp();
+  const desktop = createSimulatedDesktop();
 
   // An agent is a prompt plus tools, declared in TypeScript and imported statically: the compiler
   // checks the wiring, and nothing is looked up by name (ADR-AGENT-0005).
-  const navigateur = defineAgent({
-    name: "navigateur",
+  const assistant = defineAgent({
+    name: "assistant",
     prompt: PROMPT,
-    tools: app.tools,
+    tools: desktop.tools,
   });
 
   const agent = new AgenticLLM({
-    agent: navigateur,
+    agent: assistant,
     // A provider is a vendor and its models are declared, never discovered (ADR-AGENT-0017).
     llm: new OllamaLLMProvider({
       baseURL: ollamaHost,
@@ -73,18 +71,18 @@ async function runDemo(): Promise<void> {
     // a cutoff: the agent is asked to conclude and always answers (ADR-AGENT-0011).
     budget: { maxIterations: 5 },
     landingInstruction:
-      "Tu as atteint la limite de cette demande. N'appelle plus aucun outil : réponds maintenant, " +
-      "en français, avec ce que tu sais déjà, et dis ce qui manque encore.",
+      "You've reached the limit for this request. Do not call any more tools: answer now with " +
+      "what you already know, and say what's still missing.",
   });
 
-  console.log(`modèle    : ${model} (sur ${ollamaHost})`);
-  console.log(`page      : ${app.state.current}`);
-  console.log(`demande   : « ${REQUEST} »`);
+  console.log(`model   : ${model} (on ${ollamaHost})`);
+  console.log(`window  : ${desktop.state.focused}`);
+  console.log(`request : "${REQUEST}"`);
 
   const finalState = await driveTheLoop(agent, REQUEST);
   // Nothing to show when a prerequisite stopped the run: it has already been reported.
   if (finalState === undefined) return;
-  reportOutcome(finalState, app.state);
+  reportOutcome(finalState, desktop.state);
 }
 
 /**
@@ -107,7 +105,7 @@ async function driveTheLoop(agent: AgenticLLM, request: string): Promise<AgentSt
   } catch (error) {
     if (error instanceof LLMError && error.code === "MODEL_NOT_FOUND") {
       // The package already builds this message, `ollama pull` command included.
-      console.error(`\nModèle indisponible.\n${error.message}`);
+      console.error(`\nModel unavailable.\n${error.message}`);
       process.exitCode = 1;
       return undefined;
     }
@@ -118,7 +116,7 @@ async function driveTheLoop(agent: AgenticLLM, request: string): Promise<AgentSt
 
 /** What one iteration added to the conversation: the model's move, then what it read back. */
 function reportIteration(state: AgentState, alreadySeen: number): void {
-  console.log(`\n--- itération ${state.iterations} ---`);
+  console.log(`\n--- iteration ${state.iterations} ---`);
   const added = state.history.slice(alreadySeen);
   for (const message of added) {
     console.log(describe(message));
@@ -130,14 +128,14 @@ function describe(message: Message): string {
     return indent(message.content);
   }
   if (message.role !== "assistant") {
-    return `consigne : ${message.content}`;
+    return `instruction: ${message.content}`;
   }
   const calls = message.toolCalls;
   if (calls === undefined || calls.length === 0) {
-    return `réponse : ${message.content}`;
+    return `answer: ${message.content}`;
   }
   const described = calls.map((call) => `${call.name}(${JSON.stringify(call.arguments)})`);
-  return `appel : ${described.join(", ")}`;
+  return `call: ${described.join(", ")}`;
 }
 
 function indent(content: string): string {
@@ -151,21 +149,21 @@ function indent(content: string): string {
  * The run as a whole, and the simulator's state next to it. The two together are the point of the
  * demo: the agent's answer is only worth something if the application really moved.
  */
-function reportOutcome(state: AgentState, app: AppState): void {
+function reportOutcome(state: AgentState, desktop: DesktopState): void {
   const toolsUsed = describeToolsUsed(state);
-  console.log("\n=== résultat ===");
-  console.log(`réponse        : ${state.lastContent}`);
-  console.log(`outils appelés : ${toolsUsed}`);
+  console.log("\n=== result ===");
+  console.log(`answer         : ${state.lastContent}`);
+  console.log(`tools called   : ${toolsUsed}`);
   console.log(`stopReason     : ${state.stopReason}`);
-  console.log(`itérations     : ${state.iterations}`);
-  console.log("--- état du simulateur ---");
-  console.log(`page courante  : ${app.current}`);
-  console.log(`pages visitées : ${app.visited.join(" -> ")}`);
+  console.log(`iterations     : ${state.iterations}`);
+  console.log("--- simulator state ---");
+  console.log(`focused window : ${desktop.focused}`);
+  console.log(`window history : ${desktop.history.join(" -> ")}`);
 }
 
 /** Every call of the run, in order, so a repetition is visible rather than deduplicated away. */
 function describeToolsUsed(state: AgentState): string {
-  if (state.toolCalls.length === 0) return "aucun";
+  if (state.toolCalls.length === 0) return "none";
   return state.toolCalls.map((call) => call.name).join(", ");
 }
 
@@ -184,11 +182,11 @@ async function isOllamaReachable(host: string): Promise<boolean> {
 }
 
 function reportUnreachableOllama(host: string): void {
-  console.error(`Aucun serveur Ollama ne répond sur ${host}.`);
+  console.error(`No Ollama server is responding on ${host}.`);
   console.error("");
-  console.error("  1. Installer Ollama    : https://ollama.com");
-  console.error("  2. Démarrer le serveur : ollama serve");
-  console.error(`  3. Installer le modèle : ollama pull ${model}`);
+  console.error("  1. Install Ollama : https://ollama.com");
+  console.error("  2. Start the server: ollama serve");
+  console.error(`  3. Install the model: ollama pull ${model}`);
   console.error("");
-  console.error("OLLAMA_HOST et OLLAMA_MODEL permettent de viser un autre serveur ou un autre modèle.");
+  console.error("OLLAMA_HOST and OLLAMA_MODEL let you target a different server or model.");
 }

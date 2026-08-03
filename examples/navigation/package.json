@@ -2,7 +2,7 @@
   "name": "nathan-agent-navigation-demo",
   "private": true,
   "version": "0.0.0",
-  "description": "Demo: an agent navigating a simulated NATHAN application.",
+  "description": "Demo: an agent switching windows in a simulated desktop application.",
   "type": "module",
   "scripts": {
     "start": "node src/main.ts",

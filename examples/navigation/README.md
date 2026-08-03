@@ -1,13 +1,16 @@
 # Navigation demo
 
-An agent moves a **simulated** application from one page to another, on the request the design
-documents use throughout: *"amène-moi aux réglages"*.
+An agent switches a **simulated** desktop application from one window to another, on the request
+*"focus the settings window"*.
+
+The domain is deliberately generic: this package ships no product of its own, and its examples say
+nothing about what any specific consumer builds with it (`ADR-AGENT-0018`). A desktop with a
+handful of windows demonstrates tool calls with visible, harmless side effects without describing
+anyone's real interface.
 
 It consumes `@a-world-felt/nathan-agent-core` the way a real project does, through the package's
 public entry point. The dependency is `file:../..`, so the import resolves through the real
 `exports` map rather than reaching into `dist/`: if the entry points break, this demo breaks.
-
-The agent's prompt and the simulated application are in French, because NATHAN's users are.
 
 ## Requirements
 
@@ -31,46 +34,52 @@ npm start      # or: node src/main.ts
 
 ## What you should see
 
+**With the default `qwen2.5:0.5b`, this now calls the tool reliably: 13 successes out of 13 fresh
+runs of this exact command, no failure observed.** One iteration per model call: the agent picks a
+tool, reads the result, and the run ends when it asks for no more tools (`stopReason: completed`).
+
 ```
-modèle    : qwen2.5:0.5b (sur http://localhost:11434)
-page      : accueil
-demande   : « amène-moi aux réglages »
+model   : qwen2.5:0.5b (on http://localhost:11434)
+window  : inbox
+request : "focus the settings window"
 
---- itération 1 ---
-appel : navigate({"page":"réglages"})
-    La personne est maintenant sur la page « réglages ».
+--- iteration 1 ---
+call: focusWindow({"window":"settings"})
+    "settings" is now focused.
 
---- itération 2 ---
-réponse : La personne est maintenant sur la page « réglages ».
+--- iteration 2 ---
+answer: The settings window has been brought into focus.
 
-=== résultat ===
-réponse        : La personne est maintenant sur la page « réglages ».
-outils appelés : navigate
+=== result ===
+answer         : The settings window has been brought into focus.
+tools called   : focusWindow
 stopReason     : completed
-itérations     : 2
---- état du simulateur ---
-page courante  : réglages
-pages visitées : accueil -> réglages
+iterations     : 2
+--- simulator state ---
+focused window : settings
+window history : inbox -> settings
 ```
 
-Read it as one iteration per model call: the agent picks a tool, reads the result, and the run ends
-when it asks for no more tools (`stopReason: completed`).
-
-**A model is not deterministic**, so the trace varies: an extra `getCurrentPage`, a different
-wording, sometimes a wrong page name answered by a tool error the agent then corrects. What must
-hold is the last block: the simulator ends on `réglages`. That is the state the three tools share,
-and the only proof the agent did something rather than said something.
+That measurement is not the whole story: it is what this exact `PROMPT` gets out of a
+494M-parameter model, not a property of the model on its own. One added sentence, telling it that
+a tool argument is a plain value and never its own schema, is the entire difference between the
+7-out-of-13 measured before that sentence existed and the 13-out-of-13 measured after. The two
+failure modes it fixed, what they looked like, and the general principle behind the fix are
+written up in
+[`docs/theory/2026-08-03-prompt-engineering-for-tool-calls.md`](../../docs/theory/2026-08-03-prompt-engineering-for-tool-calls.md),
+where this measurement is the example. `OLLAMA_MODEL=qwen2.5:7b` (see "Configuration" below)
+remains a further, larger lever if either failure mode ever resurfaces.
 
 ## What is in here
 
 | File | Contents |
 |---|---|
-| `src/simulated-app.ts` | the pages, the current page, and the three tools that read and write them |
+| `src/simulated-desktop.ts` | the windows, the focused one, and four tools: three that read and write them, plus `listTools`, which describes the four |
 | `src/main.ts` | the wiring, the loop driven one iteration at a time, and the output |
 
-The tools are a **simulator, not mocks**: they are views onto one mutable state, so `navigate` then
-`getCurrentPage` agree with each other. The agent cannot tell the application is not real, because
-its whole world arrives through tool results.
+The tools are a **simulator, not mocks**: they are views onto one mutable state, so `focusWindow`
+then `getFocusedWindow` agree with each other. The agent cannot tell the application is not real,
+because its whole world arrives through tool results.
 
 ## Configuration
 
@@ -83,8 +92,8 @@ its whole world arrives through tool results.
 OLLAMA_MODEL=qwen2.5:7b npm start
 ```
 
-A bigger model navigates more reliably; `qwen2.5:0.5b` is the default because it is small enough to
-pull in seconds.
+A bigger model follows instructions more reliably; `qwen2.5:0.5b` is the default because it is
+small enough to pull in seconds.
 
 ## Consuming the published package instead
 
