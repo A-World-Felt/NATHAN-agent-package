@@ -20,13 +20,14 @@ export type ConversationWiring = {
  * The agentic loop, and the package's public API.
  *
  * A class rather than a factory because a published library needs a **discoverable** surface:
- * `agent.` offers `run`, `step` and `initialState` to autocompletion, where a function returned
- * by a factory offers nothing (ADR-AGENT-0009). The mechanics stay pure functions; this is the
- * handle a consumer holds.
+ * `agent.` offers `run`, `step`, `initialState` and `conversation` to autocompletion, where a
+ * function returned by a factory offers nothing (ADR-AGENT-0009). The mechanics stay pure
+ * functions; this is the handle a consumer holds.
  *
  * ```ts
  * const agent = new AgenticLLM({ agent: navigateur, llm, context });
- * const result = await agent.run("amene-moi aux reglages");
+ * const result = await agent.run("amene-moi aux reglages");       // one request
+ * const conversation = agent.conversation();                       // a thread of them
  * ```
  */
 export class AgenticLLM {

@@ -25,8 +25,9 @@ const DEFAULT_REPETITION_THRESHOLD = 3;
  * (ADR-AGENT-0009), and a caller that needs to interpose between two iterations drives this.
  *
  * An iteration builds the context, calls the model, then either stops because no tool was asked
- * for, or runs the tools and hands the results back. Before any of that it asks whether the run
- * has to land, in which case the model is called one last time **without tools**.
+ * for, or runs the tools and hands the results back. Before any of that it hands the strategy the
+ * request the run starts from, on the first iteration only, and asks whether the run has to land,
+ * in which case the model is called one last time **without tools**.
  */
 export async function step(state: AgentState, deps: AgentDeps): Promise<AgentState> {
   await observeRequest(state, deps);
