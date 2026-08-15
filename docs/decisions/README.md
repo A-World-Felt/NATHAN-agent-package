@@ -33,6 +33,7 @@ Scope of this series: the `@a-world-felt/nathan-agent-core` package only.
 | [ADR-AGENT-0017](ADR-AGENT-0017-provider-is-the-vendor-models-declared.md) | The provider is the vendor, the model travels per call, models are declared | ✅ Accepted, partially supersedes 0013 | 2026-07-29 |
 | [ADR-AGENT-0018](ADR-AGENT-0018-demo-app-not-shipped-ui-component.md) | A demo app in `examples/`, not a shipped UI component | ✅ Accepted | 2026-08-03 |
 | [ADR-AGENT-0019](ADR-AGENT-0019-message-shape-belongs-to-the-llm-port.md) | The message list belongs to the LLM port, not to agent | ✅ Accepted, complements 0012 | 2026-08-03 |
+| [ADR-AGENT-0020](ADR-AGENT-0020-conversation-owns-the-session-history.md) | `Conversation` owns the session history, behind a `ConversationStore` port | ✅ Accepted, complements 0003 and 0016 | 2026-08-15 |
 
 ## Upcoming decisions
 
@@ -40,7 +41,8 @@ Scope of this series: the `@a-world-felt/nathan-agent-core` package only.
 |---|---|
 | V2 provider (tool-call quality / cost per token / latency) | before the 2nd provider's PR |
 | Real `TokenCounter` implementation (model family) | when the heuristic shows its limits |
-| Memory boundary: transparent `ContextStrategy` vs agentic memory tools | V3. Constraints it must respect: [ADR-AGENT-0016](ADR-AGENT-0016-context-strategies-behind-one-port.md) (the three-member port, composition behind it, the store's own subpath). Framing: `docs/theory/memory/README.md` |
+| Memory boundary: transparent `ContextStrategy` vs agentic memory tools | V3. Constraints it must respect: [ADR-AGENT-0016](ADR-AGENT-0016-context-strategies-behind-one-port.md) (the three-member port, composition behind it, the store's own subpath) and [ADR-AGENT-0020](ADR-AGENT-0020-conversation-owns-the-session-history.md) (the session stock is `Conversation`'s, so memory owns only what outlives a session). Framing: `docs/theory/memory/README.md` |
+| Retention limit on a `Conversation`, and how a caller observes a run in progress | when a real session makes either one hurt ([ADR-AGENT-0020](ADR-AGENT-0020-conversation-owns-the-session-history.md) § Open questions) |
 | Execution in a container | not before a consumer exposes a shell |
 | User approval before writing | when the IDE repo needs it |
 | Reusable/restylable UI component (`./ui`) | after IDE integration surfaces the real shape needed ([ADR-AGENT-0018](ADR-AGENT-0018-demo-app-not-shipped-ui-component.md)) |

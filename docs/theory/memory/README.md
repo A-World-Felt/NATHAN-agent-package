@@ -1,7 +1,7 @@
-# Context, memory, and termination: three concerns and the capability pattern
+# Context, memory, and termination: the concerns to separate, and the capability pattern
 
 - **Type**: theory / reference, **non-decisional**
-- **Date**: 2026-07-22
+- **Date**: 2026-07-22, amended 2026-08-15 (fourth concern, and the `observe` blind spot)
 - **Author**: Arthur-Olivier Fortin
 - **Status**: living reference. Pre-decisional reasoning that **feeds a future memory ADR (V3 horizon)** and complements [ADR-AGENT-0014](../../decisions/ADR-AGENT-0014-configurable-termination-strategy.md) § *To watch*.
 - **Related**: [ADR-AGENT-0003](../../decisions/ADR-AGENT-0003-loop-termination-state-machine.md), [ADR-AGENT-0011](../../decisions/ADR-AGENT-0011-budget-and-graceful-landing.md), [ADR-AGENT-0014](../../decisions/ADR-AGENT-0014-configurable-termination-strategy.md); the `context/` framework (`sliding-window` V1, `memory` V3); [ADR-AGENT-0008](../../decisions/ADR-AGENT-0008-token-counting-behind-a-port.md).
@@ -14,15 +14,32 @@ While deciding termination (ADR-AGENT-0014) we worked out a separation of concer
 
 Today the `context/` framework hosts **two** providers behind one port, `ContextStrategy`: `sliding-window` (V1) and `memory` (V3). But "**stay within the token window**" and "**remember across sessions**" are two different jobs. Putting both behind the same port is the root of the confusion that surfaced during the termination discussion.
 
-## Three concerns
+## Four concerns
 
 | Concern | Nature | Who drives it | Optional? |
 |---|---|---|---|
+| **Hold the session thread** (the stock) | state, between requests | the application, or the package on its behalf | **no**: any multi-turn agent needs it |
 | **Fit the window** (token budget) | plumbing, every turn | the engine, transparent | **no**: every agent needs it |
 | **Long-term memory** (recall/store across turns & sessions) | **capability** | either (see the two faces below) | **yes** |
 | **Termination** | stop condition | either (`implicit` / `explicit`) | - |
 
-The first is not the agent's job and is never optional. The second is optional and *can* be the agent's job. The third is decided in ADR-AGENT-0014. Conflating the first two under one port is what made memory feel tangled with termination.
+The second is not the agent's job and is never optional. The third is optional and *can* be the agent's job. The fourth is decided in ADR-AGENT-0014. Conflating the second and third under one port is what made memory feel tangled with termination.
+
+### The first concern was missing from this document until 2026-08-15
+
+The original framing went straight from "fit the window" to "remember across sessions" and skipped what sits between them: **who holds the conversation while the session lasts**. Nothing did. `AgentState.history` is born with a run and discarded with it (ADR-AGENT-0003), and `AgenticLLM` carries no state, so a second request started from a fresh `[system, user]` pair.
+
+**The stock and the filter are not the same thing, and confusing them is a trap this document set.** Retention answers "how much do we keep", counted in messages, and belongs to whoever holds the thread. Window budget answers "how many tokens does this model accept", recomputed every iteration, and belongs to the strategy. Calling the sliding window "session memory" merges the two: it stores nothing, it selects from what it is handed. A conversation of 500 messages against a 4000-token budget keeps 500 and sends 12, with no logic in common beyond one shared rule, never cutting between a tool call and its result.
+
+Settled in [ADR-AGENT-0020](../../decisions/ADR-AGENT-0020-conversation-owns-the-session-history.md): a `Conversation` owns the stock, with storage behind a `ConversationStore` port.
+
+### `observe()` is blind to the user, and that constrains any memory strategy
+
+Found while writing ADR-AGENT-0020, and worth recording here because it shapes what a memory strategy can do. In `step.ts`, `observe` is called with `[assistant]` or `[assistant, ...toolResults]`. **The user's own message never reaches it.** It enters through `history` and is read only by `build()`.
+
+A memory strategy meant to retain "this person prefers X" would therefore never see the sentence where they said it. It could read it from `build(history)`, but `build` produces the outgoing context, it does not learn: doing the learning there means recomputing from the whole history on every iteration, which for a summarizing strategy is one LLM call per turn.
+
+The fix is inside `step.ts` and is part of the ADR-AGENT-0020 work. Whoever writes the V3 memory ADR should assume `observe` sees the full exchange, user turn included.
 
 ## Memory has two faces: non-exclusive
 
