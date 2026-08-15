@@ -156,7 +156,15 @@ test("`./llm` does not carry the context layer", () => {
 
 test("`.` exposes the agent framework: the class, the loop's mechanics, defineAgent", () => {
   const surface = root as Record<string, unknown>;
-  for (const name of ["AgenticLLM", "defineAgent", "step", "initialState", "toResult"]) {
+  for (const name of [
+    "AgenticLLM",
+    "defineAgent",
+    "step",
+    "initialState",
+    "toResult",
+    "dropLandingInstruction",
+    "InMemoryConversationStore",
+  ]) {
     assert.equal(typeof surface[name], "function", `missing ${name}`);
   }
   assert.equal(typeof surface.DEFAULT_LANDING_INSTRUCTION, "string");
