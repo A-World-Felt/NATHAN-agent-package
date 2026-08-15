@@ -1,6 +1,6 @@
 # ADR-AGENT-0016: Context strategies are implementations of one port
 
-- **Status**: ✅ Accepted
+- **Status**: ✅ Accepted, `build`'s parameter and what `observe` receives amended by ADR-AGENT-0020
 - **Date**: 2026-07-27
 - **Deciders**: Arthur-Olivier Fortin
 - **Scope**: `@a-world-felt/nathan-agent-core`

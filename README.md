@@ -108,9 +108,10 @@ Four subpaths, **opt-in**: an agent receives only what you pass it, nothing impl
 
 - **Models** (pure types): `Role`, `Message`, `ToolCall`, `ToolDefinition`, `ToolResult`, `ToolOutcome`, `Usage`, `LLMResponse`, `LLMChunk`, `ModelInfo`, `LLMErrorCode`, and the JSON-Schema types `JSONSchemaType`, `JSONSchemaProperty`, `ToolSchema`.
 - **Engine**: the `LLMProvider` port with its `CompletionOptions`, `OllamaLLMProvider`, the `PROVIDERS` registry with `resolveProvider` and `DEFAULT_OLLAMA_MODEL`, and the `LLMError` class.
-- **Context**: the `ContextStrategy` and `TokenCounter` ports, `SlidingWindowStrategy` (the V1 baseline: keep the newest history that fits, pin the system message, never split a tool call from its result) and `HeuristicTokenCounter` (characters divided by four, approximate by design, `ADR-AGENT-0008`). `SlidingWindowConfig`'s optional `onBuild` reports what a call kept and dropped (`SlidingWindowReport`), a reporting hook on this one strategy's own config, not a member of the port (`ADR-AGENT-0016`). There is no `./context` subpath: the layer has no standalone consumer yet (`ADR-AGENT-0012`).
+- **Context**: the `ContextStrategy` and `TokenCounter` ports, `SlidingWindowStrategy` (the V1 baseline: keep the newest history that fits, pin the system message, never split a tool call from its result) and `HeuristicTokenCounter` (characters divided by four, approximate by design, `ADR-AGENT-0008`). `SlidingWindowConfig`'s optional `onBuild` reports what a call kept and dropped (`SlidingWindowReport`), a reporting hook on this one strategy's own config, not a member of the port (`ADR-AGENT-0016`). There is no `./context` subpath: the layer has no standalone consumer yet (`ADR-AGENT-0012`). `build(history)` takes the history as `readonly Message[]`: a strategy reads the whole thread but never mutates what it was lent (`ADR-AGENT-0020`). `toAtomicUnits` is the shared cut rule behind that last guarantee, exported because truncating a history is not the sliding window's business alone.
 - **Tools**: the `Tool` port, `dispatchTool` (which never throws) and `toToolDefinition`. All pure, hence here rather than behind `./tools`.
 - **Agent**: `AgenticLLM`, `defineAgent`, and the loop's contracts `AgentDefinition`, `AgentDeps`, `AgentInput`, `AgentState`, `AgentResult`, `Budget`, `StopReason`, plus `DEFAULT_LANDING_INSTRUCTION`.
+- **Conversation**: `Conversation` and its `ConversationDeps`, the `ConversationStore` port with the shipped `InMemoryConversationStore`, the `ConversationWiring` `AgenticLLM.conversation()` takes and its `IterationHandler`, plus the two functions a caller driving the loop over a thread needs: `continuedState` and `dropLandingInstruction` (`ADR-AGENT-0020`).
 
 No disk access reaches `.`, so it stays importable everywhere (`ADR-AGENT-0002`).
 
@@ -222,6 +223,32 @@ while (state.stopReason === undefined) {
   // inspect state.history, state.toolCalls, state.iterations between iterations
 }
 ```
+
+### Holding a conversation
+
+`run()` is a single request: it starts from a fresh `[system, user]` history and drops it when it ends. A **conversation** is the other lifetime, the session's: it appends each request to the thread it already holds, drives the loop to its stop, and keeps what came out of it (`ADR-AGENT-0020`).
+
+```ts
+const conversation = agent.conversation();
+
+await conversation.send("amène-moi aux réglages");
+const result = await conversation.send("et maintenant, mets le thème sombre");
+
+console.log(result.content, await conversation.messages());
+```
+
+Two things it does that a hand-rolled loop over `step()` gets wrong. The **landing instruction** a forced exit writes into the history is a one-off: kept in the thread, it is replayed as a standing "do not call any more tools" and the agent goes quietly passive. And the **user's own message** now reaches `ContextStrategy.observe()`, so a strategy that learns from the conversation sees the half of it where the person speaks.
+
+To render turns while a request is still running, pass `onIteration`; it is called as each iteration lands, with the loop's state and the messages that iteration added. A failure is **not** a callback: `send()` rejects, because a provider error is an `LLMError` a caller has to see. What was already said stays in the thread either way.
+
+```ts
+const conversation = agent.conversation({
+  store: new InMemoryConversationStore(),        // the default, and the only one shipped
+  onIteration: (state, added) => render(added),  // one call per iteration, as it lands
+});
+```
+
+Where the thread lives is a wiring decision: implement `ConversationStore` (`read`, `write`, both async) to hold it anywhere else. Nothing persistent ships from `.`, which must stay importable with no disk access. Several conversations over one agent are simply several `conversation()` calls: no manager, no registry, no identifiers.
 
 ---
 
