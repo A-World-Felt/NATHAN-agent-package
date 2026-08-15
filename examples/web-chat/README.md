@@ -80,8 +80,10 @@ Three panels, three different questions about the same run:
 The conversation persists across requests: each one appends to the same accumulated history
 instead of starting over, so the sliding window actually has something to manage past the first
 exchange, dropping the oldest messages once the conversation outgrows its token budget rather than
-never getting the chance to. The simulated desktop persists the same way, so a later request still
-builds on wherever an earlier one left the focus.
+never getting the chance to. That thread belongs to the package, in a `Conversation` obtained from
+the agent (`ADR-AGENT-0020`); this demo used to hold it itself, which is where the requirement came
+from. The simulated desktop persists the same way, so a later request still builds on wherever an
+earlier one left the focus.
 
 ## Configuration
 
@@ -102,8 +104,7 @@ readable from the file tree alone:
 src/
   agent/                     PACKAGE SIDE: the only code that imports values from
     create-agent.ts          @a-world-felt/nathan-agent-core and instantiates them.
-    conversation.ts          Neither file touches the DOM.
-    index.ts                 the barrel main.ts imports from
+    index.ts                 It never touches the DOM. The barrel is what main.ts imports from.
   app/                       APP SIDE: no runtime dependency on the package.
     simulated-desktop.ts     Its imports from it are types, never values.
     config.ts
@@ -129,36 +130,41 @@ and where each piece is put together:
 | `OllamaLLMProvider` | `agent/create-agent.ts` | the vendor, with its models declared, never discovered (ADR-AGENT-0017) |
 | `SlidingWindowStrategy`, `HeuristicTokenCounter` | `agent/create-agent.ts` | what the model is allowed to see, how that is measured, and its `onBuild` reporting hook |
 | `AgenticLLM` | `agent/create-agent.ts` | the loop, and the package's public API |
-| `.step()` | `agent/conversation.ts` | one iteration at a time, over a hand-built `AgentState`, instead of `run()` (ADR-AGENT-0003) |
+| `.conversation()` | `main.ts` | the thread that survives between requests, held by the package (ADR-AGENT-0020) |
 | `Tool` (type) | `app/simulated-desktop.ts` | the shape the application implements so the agent can call it |
-| `Message`, `AgentState`, `SlidingWindowReport` (types) | the components | what a run produced, read in order to render it |
+| `Message`, `SlidingWindowReport` (types) | the components | what a run produced, read in order to render it |
 
 ## How a component talks to the package
 
-Never directly. `agent/conversation.ts` reports what a request produced through a set of handlers,
-and `main.ts` is the one file that decides which component receives what. That handler block is the
-whole conversation between the two sides:
+Never directly. The package reports a request in flight through exactly one handler,
+`onIteration`, called as each iteration lands with the loop's state and the messages that iteration
+added; what the request produced as a whole comes back from `send()` itself. `main.ts` is the one
+file that decides which component receives what:
 
 | Component | What it gets from the loop | Through |
 |---|---|---|
-| `components/thread.ts` | each `Message` an iteration added, rendered as a bubble or a call | `onMessage` |
-| `components/tool-list.ts` | the same `Message`, for the names of the tools it calls | `onMessage` |
-| `components/traces/tools-tab.ts` | the same `Message` again, for the calls and their results | `onMessage` |
-| `components/traces/agent-tab.ts` | the loop's own bookkeeping, dumped verbatim | `onRequest`, `onStep`, `onSettled`, `onError` |
+| `components/thread.ts` | each `Message` an iteration added, rendered as a bubble or a call | `onIteration`, over `added` |
+| `components/tool-list.ts` | the same `Message`, for the names of the tools it calls | `onIteration`, over `added` |
+| `components/traces/tools-tab.ts` | the same `Message` again, for the calls and their results | `onIteration`, over `added` |
+| `components/traces/agent-tab.ts` | the loop's own bookkeeping, dumped verbatim | `onIteration`, then the `AgentResult` `send()` returns |
 | `components/traces/context-tab.ts` | a `SlidingWindowReport` per context build | `onContextBuild`, the strategy's own hook |
-| `components/desktop-panel.ts` | nothing: it reads the simulator, not the agent | `onSettled` tells it to redraw |
+| `components/desktop-panel.ts` | nothing: it reads the simulator, not the agent | redrawn once `send()` resolves |
 | `components/composer.ts` | nothing: it is the one component that talks **to** the agent | `conversation.send()` |
 
 Three components read the same `Message` and each takes only what concerns it, which is why the
-stream is handed out raw rather than pre-split. Adding a fourth reader is one more line in
+delta is handed out raw rather than pre-split. Adding a fourth reader is one more line in
 `main.ts`.
+
+A failure is not reported through a handler either: `send()` rejects, as a provider error must
+(an `LLMError` a caller has to see), and the `try` around it in `main.ts` is what turns it into a
+bubble. The thread keeps the request all the same, so the next one still has it behind it.
 
 ## What is in here
 
 | File | Contents |
 |---|---|
 | `src/app/simulated-desktop.ts` | same simulator as `examples/navigation`, at the same path, duplicated rather than shared: each example reads on its own |
-| `src/agent/` | the two files above, and nothing else that knows the package exists |
+| `src/agent/` | the file above and its barrel, and nothing else that knows the package exists |
 | `src/app/components/` | one file per piece of the interface, each a factory returning a small handle |
 | `src/style.css` | a small token system (colors, one signature "thinking" animation), scoped to this page: not the reusable, restylable component `ADR-AGENT-0018` explicitly defers |
 

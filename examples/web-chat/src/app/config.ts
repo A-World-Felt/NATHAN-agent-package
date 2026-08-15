@@ -18,8 +18,8 @@ export const FIRST_REQUEST = "focus the settings window";
 
 /**
  * Sent automatically on load, before the person types anything, so the thread never opens empty.
- * The request itself is never shown (`Conversation.send`'s `visible` flag): what appears is only
- * the agent's own introduction, exactly as if it had spoken first.
+ * The request itself is never shown (the `visible` flag of `send` in `main.ts`): what appears is
+ * only the agent's own introduction, exactly as if it had spoken first.
  */
 export const INTRO_REQUEST =
   "Introduce yourself in a sentence or two: who you are and what you can help with here.";

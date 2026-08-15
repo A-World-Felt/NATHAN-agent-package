@@ -3,7 +3,8 @@
  *
  * The one component that talks **to** the agent rather than about it, and it does so through a
  * single callback: it knows nothing of `AgenticLLM`, only that submitting hands a string to
- * someone who returns a promise. `main.ts` is where that callback becomes `conversation.send`.
+ * someone who returns a promise. `main.ts` is where that callback becomes a request on the
+ * package's `Conversation`.
  */
 import { byId } from "../dom.ts";
 

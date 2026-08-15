@@ -3,9 +3,9 @@
  * agent, in one file.
  *
  * Read this to see what wiring the package actually asks for: an agent definition, a provider, a
- * context strategy, and the bounds of a run. Only one other file constructs anything from the
- * package (`conversation.ts`, which drives the loop), so the answer to "what does consuming this
- * look like" is two files long.
+ * context strategy, and the bounds of a run. It is the only file that constructs anything from the
+ * package, so the answer to "what does consuming this look like" is one file long: holding the
+ * conversation between requests is `agent.conversation()`, wired in `../main.ts`.
  *
  * The package is imported through its public entry point, exactly as a real project consumes it,
  * never through a relative path into its `dist/`. It ships no UI component (`ADR-AGENT-0018`):
