@@ -1,7 +1,12 @@
 import type { Tool } from "@a-world-felt/nathan-agent-core";
 
 /**
- * A simulated desktop application, and the tools that are the agent's only way into it.
+ * APP SIDE: a simulated desktop application, and the tools that are the agent's only way into it.
+ *
+ * This is the application talking **to** the package: a `Tool` is the shape the package expects of
+ * anything it is allowed to call, so the objects below are this demo's half of that contract. The
+ * import above is type-only, and nothing here is constructed by the package: an application brings
+ * its own tools, and the package receives exactly the ones it is handed, nothing implicit.
  *
  * This is a **simulator, not a set of mocks** (ADR-AGENT-0006): three of the four tools are views
  * onto one mutable state, so `focusWindow("notes")` followed by `getFocusedWindow()` answers
@@ -13,8 +18,8 @@ import type { Tool } from "@a-world-felt/nathan-agent-core";
  * about what any specific consumer builds with it (`ADR-AGENT-0018`). A desktop with a few windows
  * demonstrates tool calls with visible, harmless side effects without describing anyone's real UI.
  *
- * Same simulator as `examples/web-chat`, duplicated rather than shared: each example reads on its
- * own, without following an import into a sibling package.
+ * Same simulator as `examples/web-chat`, at the same path, duplicated rather than shared: each
+ * example reads on its own, without following an import into a sibling package.
  */
 
 /** The windows of the simulated desktop, each with what it is for, as the model reads it. */
