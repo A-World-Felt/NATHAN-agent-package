@@ -1,7 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { SlidingWindowStrategy, HeuristicTokenCounter } from "../../../../dist/context/index.js";
-import type { TokenCounter, SlidingWindowReport } from "../../../../dist/context/index.js";
+import type {
+  ContextStrategy,
+  TokenCounter,
+  SlidingWindowReport,
+} from "../../../../dist/context/index.js";
 import type { Message } from "../../../../dist/llm/index.js";
 
 // One token per message, so a budget in this file reads directly as "how many messages fit".
@@ -97,6 +101,19 @@ test("build() pins only the leading system messages", async () => {
   const lateSystem: Message = { role: "system", content: "regle ajoutee en cours de route" };
   const built = await windowOf(3).build([SYSTEM, USER_1, lateSystem, USER_2]);
   assert.deepEqual(built, [SYSTEM, lateSystem, USER_2]);
+});
+
+// The port lends the history, it never hands it over: `build` takes `readonly Message[]`, so a
+// caller holding a thread it must not lose can pass it as it is (ADR-AGENT-0020, point 4). The
+// guarantee is a compile-time one, so `npm run typecheck` is the gate that enforces this test; at
+// runtime it only asserts that the same window comes back.
+test("build() takes a history its caller keeps read-only", async () => {
+  const held: readonly Message[] = [SYSTEM, USER_1, ANSWER];
+  const strategy: ContextStrategy = windowOf(10);
+
+  const built = await strategy.build(held);
+
+  assert.deepEqual(built, [SYSTEM, USER_1, ANSWER]);
 });
 
 test("build() does not mutate the history it was given", async () => {

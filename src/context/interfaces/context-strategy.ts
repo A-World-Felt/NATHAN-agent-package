@@ -14,8 +14,15 @@ import type { Message } from "../../llm/models/index.js";
 export interface ContextStrategy {
   /** Budget for the outbound list only. The caller sets it under the model's real window. */
   readonly maxTokens: number;
-  /** The final message list sent to the model. Nothing is appended to it afterwards. */
-  build(history: Message[]): Promise<Message[]>;
+  /**
+   * The final message list sent to the model. Nothing is appended to it afterwards.
+   *
+   * The history is **lent, not given**: a strategy reads the whole thread at no copying cost and
+   * takes whatever slice it wants, but the caller that owns it, a conversation for instance, keeps
+   * it intact (ADR-AGENT-0020, point 4). `readonly` is a compile-time guarantee, which is the
+   * level of rigour the rest of the package applies.
+   */
+  build(history: readonly Message[]): Promise<Message[]>;
   /**
    * What the last iteration added: the assistant message and the tool messages that follow it,
    * not the whole history. Awaited, so evaluation runs stay deterministic. An implementation

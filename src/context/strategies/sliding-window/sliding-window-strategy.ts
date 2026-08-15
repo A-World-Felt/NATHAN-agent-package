@@ -23,7 +23,7 @@ export type SlidingWindowReport = {
   /** Which call this is, counting from 1 since this strategy instance was constructed. */
   callNumber: number;
   /** The history this call received, before anything was kept or dropped. */
-  input: Message[];
+  input: readonly Message[];
   /** The leading `system` messages: always kept, never subject to the budget. */
   pinned: Message[];
   /** The full list this call returned: `pinned` plus whatever else fit the budget. */
@@ -60,7 +60,7 @@ export class SlidingWindowStrategy implements ContextStrategy {
     this.onBuild = config.onBuild;
   }
 
-  async build(history: Message[]): Promise<Message[]> {
+  async build(history: readonly Message[]): Promise<Message[]> {
     if (history.length === 0) {
       this.reportBuild(history, [], []);
       return [];
@@ -83,7 +83,7 @@ export class SlidingWindowStrategy implements ContextStrategy {
    * code is not this strategy's business to crash on. Losing a trace is less bad than losing the
    * answer to whoever asked for a window to be focused.
    */
-  private reportBuild(input: Message[], pinned: Message[], kept: Message[]): void {
+  private reportBuild(input: readonly Message[], pinned: Message[], kept: Message[]): void {
     this.callCount += 1;
     if (this.onBuild === undefined) return;
     const keptSet = new Set(kept);
@@ -141,7 +141,7 @@ export class SlidingWindowStrategy implements ContextStrategy {
  * Only the leading ones. A `system` appearing later is an ordinary message; the loop seeds
  * exactly one at the head, so this is a robustness rule rather than an expected case.
  */
-function leadingSystemMessages(history: Message[]): Message[] {
+function leadingSystemMessages(history: readonly Message[]): Message[] {
   let end = 0;
   while (end < history.length && history[end].role === "system") {
     end += 1;
