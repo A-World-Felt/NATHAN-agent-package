@@ -43,4 +43,4 @@ cd examples/navigation
 npm start    # repeat N times, count how many runs show `tools called : focusWindow`
 ```
 
-Edit `PROMPT` in `src/main.ts` between batches of runs to test a different wording, keeping every other variable (model, request, tools) fixed.
+Edit `PROMPT` in `src/agent/create-agent.ts` between batches of runs to test a different wording, keeping every other variable (model, request, tools) fixed. `examples/web-chat` holds the same constant at the same path.

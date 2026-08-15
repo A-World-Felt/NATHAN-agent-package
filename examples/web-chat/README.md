@@ -13,6 +13,8 @@ It consumes `@a-world-felt/nathan-agent-core` the way a real project does, throu
 public entry point. The dependency is `file:../..`, so the import resolves through the real
 `exports` map rather than reaching into `dist/`. The package ships no UI component
 (`ADR-AGENT-0018`): this page wires `AgenticLLM` to the DOM by hand, the way any consumer would.
+Which half of the code is that wiring, and which half is just this demo's interface, is the point
+of "The package boundary" below.
 
 ## Requirements
 
@@ -91,12 +93,73 @@ the server or the model, then restart `npm run dev`:
 | `VITE_OLLAMA_HOST` | `http://localhost:11434` | which server answers |
 | `VITE_OLLAMA_MODEL` | `qwen2.5:0.5b` | which model the provider declares |
 
+## The package boundary
+
+This is a demo of the package's API as much as of a run, so the code is split to make the boundary
+readable from the file tree alone:
+
+```
+src/
+  agent/                     PACKAGE SIDE: the only code that imports values from
+    create-agent.ts          @a-world-felt/nathan-agent-core and instantiates them.
+    conversation.ts          Neither file touches the DOM.
+    index.ts                 the barrel main.ts imports from
+  app/                       APP SIDE: no runtime dependency on the package.
+    simulated-desktop.ts     Its imports from it are types, never values.
+    config.ts
+    ollama-health.ts
+    dom.ts
+    components/
+      composer.ts
+      desktop-panel.ts
+      status.ts
+      thread.ts
+      tool-list.ts
+      traces/                one file per tab, plus the tab strip
+  main.ts                    the wiring, and nothing else
+  style.css
+```
+
+Every file says which side it is on in its opening comment. What the package asks for, in full,
+and where each piece is put together:
+
+| From the package | Initialized in | What it is |
+|---|---|---|
+| `defineAgent` | `agent/create-agent.ts` | a prompt plus tools, as a typed const (ADR-AGENT-0005) |
+| `OllamaLLMProvider` | `agent/create-agent.ts` | the vendor, with its models declared, never discovered (ADR-AGENT-0017) |
+| `SlidingWindowStrategy`, `HeuristicTokenCounter` | `agent/create-agent.ts` | what the model is allowed to see, how that is measured, and its `onBuild` reporting hook |
+| `AgenticLLM` | `agent/create-agent.ts` | the loop, and the package's public API |
+| `.step()` | `agent/conversation.ts` | one iteration at a time, over a hand-built `AgentState`, instead of `run()` (ADR-AGENT-0003) |
+| `Tool` (type) | `app/simulated-desktop.ts` | the shape the application implements so the agent can call it |
+| `Message`, `AgentState`, `SlidingWindowReport` (types) | the components | what a run produced, read in order to render it |
+
+## How a component talks to the package
+
+Never directly. `agent/conversation.ts` reports what a request produced through a set of handlers,
+and `main.ts` is the one file that decides which component receives what. That handler block is the
+whole conversation between the two sides:
+
+| Component | What it gets from the loop | Through |
+|---|---|---|
+| `components/thread.ts` | each `Message` an iteration added, rendered as a bubble or a call | `onMessage` |
+| `components/tool-list.ts` | the same `Message`, for the names of the tools it calls | `onMessage` |
+| `components/traces/tools-tab.ts` | the same `Message` again, for the calls and their results | `onMessage` |
+| `components/traces/agent-tab.ts` | the loop's own bookkeeping, dumped verbatim | `onRequest`, `onStep`, `onSettled`, `onError` |
+| `components/traces/context-tab.ts` | a `SlidingWindowReport` per context build | `onContextBuild`, the strategy's own hook |
+| `components/desktop-panel.ts` | nothing: it reads the simulator, not the agent | `onSettled` tells it to redraw |
+| `components/composer.ts` | nothing: it is the one component that talks **to** the agent | `conversation.send()` |
+
+Three components read the same `Message` and each takes only what concerns it, which is why the
+stream is handed out raw rather than pre-split. Adding a fourth reader is one more line in
+`main.ts`.
+
 ## What is in here
 
 | File | Contents |
 |---|---|
-| `src/simulated-desktop.ts` | same simulator as `examples/navigation`, duplicated rather than shared: each example reads on its own |
-| `src/main.ts` | the wiring, one iteration at a time, rendered to the DOM instead of `console.log` |
+| `src/app/simulated-desktop.ts` | same simulator as `examples/navigation`, at the same path, duplicated rather than shared: each example reads on its own |
+| `src/agent/` | the two files above, and nothing else that knows the package exists |
+| `src/app/components/` | one file per piece of the interface, each a factory returning a small handle |
 | `src/style.css` | a small token system (colors, one signature "thinking" animation), scoped to this page: not the reusable, restylable component `ADR-AGENT-0018` explicitly defers |
 
 ## Consuming the published package instead

@@ -10,7 +10,9 @@ anyone's real interface.
 
 It consumes `@a-world-felt/nathan-agent-core` the way a real project does, through the package's
 public entry point. The dependency is `file:../..`, so the import resolves through the real
-`exports` map rather than reaching into `dist/`: if the entry points break, this demo breaks.
+`exports` map rather than reaching into `dist/`: if the entry points break, this demo breaks. Which
+half of the code is that consumption, and which half is just this demo, is the point of "The
+package boundary" below.
 
 ## Requirements
 
@@ -70,12 +72,46 @@ written up in
 where this measurement is the example. `OLLAMA_MODEL=qwen2.5:7b` (see "Configuration" below)
 remains a further, larger lever if either failure mode ever resurfaces.
 
-## What is in here
+## The package boundary
 
-| File | Contents |
-|---|---|
-| `src/simulated-desktop.ts` | the windows, the focused one, and four tools: three that read and write them, plus `listTools`, which describes the four |
-| `src/main.ts` | the wiring, the loop driven one iteration at a time, and the output |
+This is a demo of the package's API as much as of a run, so the code is split to make the boundary
+readable from the file tree alone:
+
+```
+src/
+  agent/                   PACKAGE SIDE: the only code that imports values from
+    create-agent.ts        @a-world-felt/nathan-agent-core and instantiates them
+    drive-loop.ts
+    index.ts               the barrel main.ts imports from
+  app/                     APP SIDE: no runtime dependency on the package.
+    simulated-desktop.ts   Its imports from it are types, never values.
+    report.ts
+    preflight.ts
+  main.ts                  the wiring, and nothing else
+```
+
+Every file says which side it is on in its opening comment. What the package asks for, in full,
+and where each piece is put together:
+
+| From the package | Initialized in | What it is |
+|---|---|---|
+| `defineAgent` | `agent/create-agent.ts` | a prompt plus tools, as a typed const (ADR-AGENT-0005) |
+| `OllamaLLMProvider` | `agent/create-agent.ts` | the vendor, with its models declared, never discovered (ADR-AGENT-0017) |
+| `SlidingWindowStrategy`, `HeuristicTokenCounter` | `agent/create-agent.ts` | what the model is allowed to see, and how that is measured |
+| `AgenticLLM` | `agent/create-agent.ts` | the loop, and the package's public API |
+| `.initialState()`, `.step()` | `agent/drive-loop.ts` | one iteration at a time, instead of `run()` (ADR-AGENT-0003) |
+| `LLMError` | `agent/drive-loop.ts` | a provider failure, which propagates rather than becoming a tool result |
+| `Tool` (type) | `app/simulated-desktop.ts` | the shape the application implements so the agent can call it |
+| `AgentState`, `Message` (types) | `app/report.ts` | what a run produced, read in order to print it |
+
+Which makes one iteration a round trip between the two sides:
+
+1. `app/simulated-desktop.ts` builds the tools. Nothing is implicit: the agent gets exactly the
+   ones it is handed.
+2. `main.ts` passes them to `createAgent`, the one place the package is instantiated.
+3. `agent/drive-loop.ts` runs `step()` and hands the resulting `AgentState` straight back out.
+4. `app/report.ts` reads it and prints it. Replace this one file with a UI and the wiring in
+   `agent/` does not change a character: `examples/web-chat` is that same swap, done for real.
 
 The tools are a **simulator, not mocks**: they are views onto one mutable state, so `focusWindow`
 then `getFocusedWindow` agree with each other. The agent cannot tell the application is not real,
