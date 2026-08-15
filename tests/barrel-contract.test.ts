@@ -13,6 +13,7 @@ import type {
   AtomicUnit,
   Budget,
   CompletionOptions,
+  ConversationStore,
   LLMProvider,
   Message,
   ModelInfo,
@@ -159,6 +160,17 @@ test("`.` exposes the agent framework: the class, the loop's mechanics, defineAg
     assert.equal(typeof surface[name], "function", `missing ${name}`);
   }
   assert.equal(typeof surface.DEFAULT_LANDING_INSTRUCTION, "string");
+});
+
+// `ConversationStore` is a type, so the annotation is its only lock; the shipped implementer is
+// the value that proves the port is reachable from `.` (ADR-AGENT-0020, point 2).
+test("`.` exposes the conversation store port and the in-memory implementer", async () => {
+  const store: ConversationStore = new root.InMemoryConversationStore();
+  const thread: Message[] = [{ role: "user", content: "bonjour" }];
+
+  await store.write(thread);
+
+  assert.deepEqual(await store.read(), thread);
 });
 
 test("`./llm` does not carry the agent layer", () => {
