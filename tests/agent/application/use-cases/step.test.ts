@@ -706,12 +706,62 @@ test("observe is called once per iteration, carrying only what that iteration ad
 
   await driveWithStep(deps, "amene-moi aux reglages");
 
-  assert.equal(observed.length, 2);
-  assert.deepEqual(observed[0], [
+  // Three calls for two iterations: the request opens the run, then one call per iteration.
+  assert.equal(observed.length, 3);
+  assert.deepEqual(observed[0], [{ role: "user", content: "amene-moi aux reglages" }]);
+  assert.deepEqual(observed[1], [
     { role: "assistant", content: "", toolCalls: [{ id: "call-1", name: "navigate", arguments: { page: "reglages" } }] },
     { role: "tool", content: "page = reglages", toolCallId: "call-1" },
   ]);
-  assert.deepEqual(observed[1], [{ role: "assistant", content: "tu y es" }]);
+  assert.deepEqual(observed[2], [{ role: "assistant", content: "tu y es" }]);
+});
+
+/**
+ * The defect ADR-AGENT-0020 records: the user's own message entered through `history` and only
+ * `build()` ever read it, so a memory strategy would learn from half a conversation.
+ */
+test("observe sees the request the run starts from, before anything else", async () => {
+  const { strategy, observed } = recordingContext();
+  const llm = new FakeLLMProvider({ responses: [textResponse("tu es deja aux reglages")] });
+  const deps: AgentDeps = { agent: agentWith([]), llm, context: strategy };
+
+  await driveWithStep(deps, "ou suis-je");
+
+  assert.deepEqual(observed[0], [{ role: "user", content: "ou suis-je" }]);
+});
+
+test("the request is observed once, not again at every iteration", async () => {
+  const navigate = navigateTool();
+  const { strategy, observed } = recordingContext();
+  const llm = new FakeLLMProvider({
+    responses: [
+      callResponse("call-1", "navigate", { page: "reglages" }),
+      callResponse("call-2", "navigate", { page: "accueil" }),
+      textResponse("tu y es"),
+    ],
+  });
+  const deps: AgentDeps = { agent: agentWith([navigate]), llm, context: strategy };
+
+  await driveWithStep(deps, "amene-moi aux reglages");
+
+  const requests = observed.filter((exchange) => exchange[0]?.role === "user");
+  assert.equal(requests.length, 1);
+});
+
+test("the request reaches observe even when the run lands on its very first step", async () => {
+  const { strategy, observed } = recordingContext();
+  const llm = new FakeLLMProvider({ responses: [textResponse("voici ce que j'ai")] });
+  const deps: AgentDeps = {
+    agent: agentWith([]),
+    llm,
+    context: strategy,
+    budget: { maxIterations: 0 },
+  };
+
+  const state = await driveWithStep(deps, "amene-moi aux reglages");
+
+  assert.equal(state.stopReason, "budget");
+  assert.deepEqual(observed[0], [{ role: "user", content: "amene-moi aux reglages" }]);
 });
 
 test("a context strategy whose observe fails does not bring the run down", async () => {

@@ -29,6 +29,8 @@ const DEFAULT_REPETITION_THRESHOLD = 3;
  * has to land, in which case the model is called one last time **without tools**.
  */
 export async function step(state: AgentState, deps: AgentDeps): Promise<AgentState> {
+  await observeRequest(state, deps);
+
   const forced = forcedExit(state, deps);
   if (forced !== undefined) return land(state, deps, forced);
 
@@ -259,6 +261,28 @@ async function observe(deps: AgentDeps, exchange: Message[]): Promise<void> {
   } catch {
     return;
   }
+}
+
+/**
+ * Hand the request the run starts from to the context strategy, once, before anything is sent.
+ *
+ * The user's message is not produced by an iteration: it is appended to the history before the
+ * first one, by `initialState` for a single run and by `Conversation.send` for a thread. The first
+ * `step` is therefore the only place that sees it in **both** cases, and `iterations === 0` is what
+ * recognises it. Leaving the observation to the caller instead would fix a conversation and leave
+ * `run()` blind, which is the defect ADR-AGENT-0020 records: a memory strategy would never read the
+ * sentence where someone said what they prefer.
+ *
+ * Only the trailing message, and only when it is a `user` one: that is exactly what was appended
+ * for this request, so nothing the previous run already observed is replayed. It happens before
+ * the landing check, so a run that lands on its first step still lets the strategy read what was
+ * asked.
+ */
+async function observeRequest(state: AgentState, deps: AgentDeps): Promise<void> {
+  if (state.iterations > 0) return;
+  const request = state.history[state.history.length - 1];
+  if (request === undefined || request.role !== "user") return;
+  await observe(deps, [request]);
 }
 
 function toAssistantMessage(response: LLMResponse): Message {
