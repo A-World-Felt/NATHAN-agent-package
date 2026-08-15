@@ -55,9 +55,27 @@ export async function step(state: AgentState, deps: AgentDeps): Promise<AgentSta
 /** The state a run starts from: the agent's prompt, then what the user asked. */
 export function initialState(input: AgentInput, deps: AgentDeps): AgentState {
   const system: Message = { role: "system", content: deps.agent.prompt };
+  return continuedState([system], input, deps);
+}
+
+/**
+ * The state a request starts from when a thread already exists: what is already held, then what
+ * was just asked. `initialState` is the case where all that is held is the agent's prompt.
+ *
+ * This is what `Conversation` drives `step` from, and what a caller driving the loop over an
+ * accumulated history uses instead of building an `AgentState` by hand (ADR-AGENT-0020).
+ *
+ * The counters restart at zero, the clock included: a budget bounds one request, not a session
+ * (ADR-AGENT-0011).
+ */
+export function continuedState(
+  history: readonly Message[],
+  input: AgentInput,
+  deps: AgentDeps,
+): AgentState {
   const user: Message = { role: "user", content: input };
   return {
-    history: [system, user],
+    history: [...history, user],
     iterations: 0,
     startedAt: clock(deps)(),
     tokensUsed: 0,

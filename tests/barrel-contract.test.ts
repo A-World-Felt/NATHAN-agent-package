@@ -13,7 +13,11 @@ import type {
   AtomicUnit,
   Budget,
   CompletionOptions,
+  Conversation,
+  ConversationDeps,
   ConversationStore,
+  ConversationWiring,
+  IterationHandler,
   LLMProvider,
   Message,
   ModelInfo,
@@ -164,6 +168,8 @@ test("`.` exposes the agent framework: the class, the loop's mechanics, defineAg
     "toResult",
     "dropLandingInstruction",
     "InMemoryConversationStore",
+    "Conversation",
+    "continuedState",
   ]) {
     assert.equal(typeof surface[name], "function", `missing ${name}`);
   }
@@ -216,4 +222,38 @@ test("`.` exposes the loop's contracts and the types a run needs", async () => {
   assert.equal(start.iterations, 0);
   assert.equal(result.content, "bonjour");
   assert.equal(reason, "completed");
+});
+
+// The conversation surface, types included: `ConversationDeps`, `ConversationWiring` and
+// `IterationHandler` are types, so each annotates a value the package produced rather than a
+// literal written alongside, and `npm run typecheck` is what enforces them.
+test("`.` exposes Conversation, its wiring, and the state a thread continues from", async () => {
+  const deps: AgentDeps = {
+    agent: root.defineAgent({ name: "navigateur", prompt: "Tu aides une personne.", tools: [] }),
+    llm: new testing.FakeLLMProvider({
+      responses: [{ content: "bonjour", toolCalls: [] }, { content: "de nouveau", toolCalls: [] }],
+    }),
+    context: new root.SlidingWindowStrategy({
+      maxTokens: 1_000,
+      counter: new root.HeuristicTokenCounter(),
+    }),
+  };
+  const agent = new root.AgenticLLM(deps);
+  const landed: IterationHandler = (state, added) => {
+    assert.equal(state.iterations >= 1, true);
+    assert.equal(added.length >= 1, true);
+  };
+  const wiring: ConversationWiring = { store: new root.InMemoryConversationStore(), onIteration: landed };
+
+  const fromFactory: Conversation = agent.conversation(wiring);
+  const constructed: ConversationDeps = { agent, store: new root.InMemoryConversationStore() };
+  const built = new root.Conversation(constructed);
+  const result: AgentResult = await fromFactory.send("bonjour");
+  const thread: readonly Message[] = await fromFactory.messages();
+  const resumed: AgentState = agent.continuedState(thread, "et maintenant");
+
+  assert.equal(result.content, "bonjour");
+  assert.equal(thread.length, 3);
+  assert.equal(resumed.history.length, 4);
+  assert.deepEqual(await built.messages(), []);
 });

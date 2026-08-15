@@ -1,5 +1,20 @@
+import type { Message } from "../../../llm/models/index.js";
+import { InMemoryConversationStore } from "../../infrastructure/index.js";
+import type { ConversationStore } from "../../interfaces/index.js";
 import type { AgentDeps, AgentInput, AgentResult, AgentState } from "../dtos/index.js";
-import { initialState, step, toResult } from "./step.js";
+import { Conversation } from "./conversation.js";
+import type { IterationHandler } from "./conversation.js";
+import { continuedState, initialState, step, toResult } from "./step.js";
+
+/**
+ * What `conversation()` lets a caller choose. The agent is the instance the factory is called on,
+ * and everything here has a default, so `agent.conversation()` is a complete call.
+ */
+export type ConversationWiring = {
+  /** Where the thread lives. In memory unless a consumer brings an adapter of its own. */
+  store?: ConversationStore;
+  onIteration?: IterationHandler;
+};
 
 /**
  * The agentic loop, and the package's public API.
@@ -52,5 +67,32 @@ export class AgenticLLM {
   /** The state a run starts from. Pairs with `step()` for a caller driving the loop. */
   initialState(input: AgentInput): AgentState {
     return initialState(input, this.deps);
+  }
+
+  /**
+   * The state a request starts from over a thread that already exists, so a caller driving the
+   * loop across several requests does not have to assemble an `AgentState` by hand.
+   */
+  continuedState(history: readonly Message[], input: AgentInput): AgentState {
+    return continuedState(history, input, this.deps);
+  }
+
+  /**
+   * A conversation over this agent: the thread that survives between requests (ADR-AGENT-0020).
+   *
+   * The discoverable factory, and the only place the package picks a store for anyone: in memory,
+   * because the `.` barrel must stay importable with no disk access, so nothing persistent can
+   * ever be the default here. A consumer that wants its thread elsewhere writes an adapter behind
+   * `ConversationStore` and passes it.
+   *
+   * Nothing is shared between two calls: each conversation gets its own store, and they share this
+   * agent's wiring exactly as two `run()` calls do.
+   */
+  conversation(wiring: ConversationWiring = {}): Conversation {
+    return new Conversation({
+      agent: this,
+      store: wiring.store ?? new InMemoryConversationStore(),
+      onIteration: wiring.onIteration,
+    });
   }
 }
