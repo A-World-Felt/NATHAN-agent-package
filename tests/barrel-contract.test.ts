@@ -10,9 +10,11 @@ import type {
   AgentInput,
   AgentResult,
   AgentState,
+  AtomicUnit,
   Budget,
   CompletionOptions,
   LLMProvider,
+  Message,
   ModelInfo,
   SlidingWindowReport,
   StopReason,
@@ -128,6 +130,21 @@ test("`.` exposes SlidingWindowReport, the sliding window strategy's own reporti
 
   assert.equal(seen?.callNumber, 1);
   assert.equal(seen?.maxTokens, 1_000);
+});
+
+// `AtomicUnit` is a type, so only the annotation locks it; `toAtomicUnits` is the value, and it
+// is pinned here because a second caller now depends on it outside `context/` (ADR-AGENT-0020).
+test("`.` exposes toAtomicUnits, the cut rule every truncation shares", () => {
+  const call: Message = {
+    role: "assistant",
+    content: "",
+    toolCalls: [{ id: "c1", name: "navigate", arguments: { page: "reglages" } }],
+  };
+  const result: Message = { role: "tool", content: "page = reglages", toolCallId: "c1" };
+
+  const units: AtomicUnit[] = root.toAtomicUnits([call, result]);
+
+  assert.deepEqual(units, [[call, result]]);
 });
 
 test("`./llm` does not carry the context layer", () => {
