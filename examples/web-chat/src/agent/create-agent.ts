@@ -3,9 +3,10 @@
  * agent, in one file.
  *
  * Read this to see what wiring the package actually asks for: an agent definition, a provider, a
- * context strategy, and the bounds of a run. It is the only file that constructs anything from the
- * package, so the answer to "what does consuming this look like" is one file long: holding the
- * conversation between requests is `agent.conversation()`, wired in `../main.ts`.
+ * context strategy, the bounds of a run, and who is told about each iteration. It is the only file
+ * that constructs anything from the package, so the answer to "what does consuming this look like"
+ * is one file long: the thread that survives between requests is the agent's own, and asking it
+ * something is `agent.send(...)` in `../main.ts`.
  *
  * The package is imported through its public entry point, exactly as a real project consumes it,
  * never through a relative path into its `dist/`. It ships no UI component (`ADR-AGENT-0018`):
@@ -17,6 +18,7 @@ import {
   HeuristicTokenCounter,
   OllamaLLMProvider,
   SlidingWindowStrategy,
+  type IterationHandler,
   type SlidingWindowReport,
   type Tool,
 } from "@a-world-felt/nathan-agent-core";
@@ -54,6 +56,11 @@ export type AgentWiring = {
    * it is configured here rather than being something the loop exposes.
    */
   onContextBuild: (report: SlidingWindowReport) => void;
+  /**
+   * Called as each iteration of a request lands, with the loop's state and the messages that
+   * iteration added. The agent's own reporting hook, wired at construction like the one above.
+   */
+  onIteration: IterationHandler;
 };
 
 /**
@@ -61,7 +68,13 @@ export type AgentWiring = {
  * demo's own choices (which host, which model, which tools, where the traces go) stay on the
  * application's side of the line.
  */
-export function createAgent({ ollamaHost, model, tools, onContextBuild }: AgentWiring): AgenticLLM {
+export function createAgent({
+  ollamaHost,
+  model,
+  tools,
+  onContextBuild,
+  onIteration,
+}: AgentWiring): AgenticLLM {
   // An agent is a prompt plus tools, declared in TypeScript and imported statically (ADR-AGENT-0005).
   const assistant = defineAgent({
     name: "assistant",
@@ -81,11 +94,14 @@ export function createAgent({ ollamaHost, model, tools, onContextBuild }: AgentW
     onBuild: onContextBuild,
   });
 
+  // The agent holds its own thread from here on: nothing to construct, nothing to carry around,
+  // and `send()` is what puts a request on it (ADR-AGENT-0020).
   return new AgenticLLM({
     agent: assistant,
     llm,
     context,
     budget: BUDGET,
     landingInstruction: LANDING_INSTRUCTION,
+    onIteration,
   });
 }

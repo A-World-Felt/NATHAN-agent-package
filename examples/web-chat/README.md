@@ -80,10 +80,10 @@ Three panels, three different questions about the same run:
 The conversation persists across requests: each one appends to the same accumulated history
 instead of starting over, so the sliding window actually has something to manage past the first
 exchange, dropping the oldest messages once the conversation outgrows its token budget rather than
-never getting the chance to. That thread belongs to the package, in a `Conversation` obtained from
-the agent (`ADR-AGENT-0020`); this demo used to hold it itself, which is where the requirement came
-from. The simulated desktop persists the same way, so a later request still builds on wherever an
-earlier one left the focus.
+never getting the chance to. That thread belongs to the package: the agent holds it from the moment
+it is constructed, and `agent.send()` is what puts a request on it (`ADR-AGENT-0020`). This demo
+used to hold it itself, which is where the requirement came from. The simulated desktop persists
+the same way, so a later request still builds on wherever an earlier one left the focus.
 
 ## Configuration
 
@@ -129,17 +129,17 @@ and where each piece is put together:
 | `defineAgent` | `agent/create-agent.ts` | a prompt plus tools, as a typed const (ADR-AGENT-0005) |
 | `OllamaLLMProvider` | `agent/create-agent.ts` | the vendor, with its models declared, never discovered (ADR-AGENT-0017) |
 | `SlidingWindowStrategy`, `HeuristicTokenCounter` | `agent/create-agent.ts` | what the model is allowed to see, how that is measured, and its `onBuild` reporting hook |
-| `AgenticLLM` | `agent/create-agent.ts` | the loop, and the package's public API |
-| `.conversation()` | `main.ts` | the thread that survives between requests, held by the package (ADR-AGENT-0020) |
+| `AgenticLLM` | `agent/create-agent.ts` | the loop, the package's public API, and the thread it holds between requests (ADR-AGENT-0020) |
+| `IterationHandler` (type) | `main.ts`, handed to `createAgent` | the handler each iteration is reported to, named where the components it feeds live |
 | `Tool` (type) | `app/simulated-desktop.ts` | the shape the application implements so the agent can call it |
 | `Message`, `SlidingWindowReport` (types) | the components | what a run produced, read in order to render it |
 
 ## How a component talks to the package
 
 Never directly. The package reports a request in flight through exactly one handler,
-`onIteration`, called as each iteration lands with the loop's state and the messages that iteration
-added; what the request produced as a whole comes back from `send()` itself. `main.ts` is the one
-file that decides which component receives what:
+`onIteration`, wired once when the agent is constructed and called as each iteration lands with the
+loop's state and the messages that iteration added; what the request produced as a whole comes back
+from `send()` itself. `main.ts` is the one file that decides which component receives what:
 
 | Component | What it gets from the loop | Through |
 |---|---|---|
@@ -149,7 +149,7 @@ file that decides which component receives what:
 | `components/traces/agent-tab.ts` | the loop's own bookkeeping, dumped verbatim | `onIteration`, then the `AgentResult` `send()` returns |
 | `components/traces/context-tab.ts` | a `SlidingWindowReport` per context build | `onContextBuild`, the strategy's own hook |
 | `components/desktop-panel.ts` | nothing: it reads the simulator, not the agent | redrawn once `send()` resolves |
-| `components/composer.ts` | nothing: it is the one component that talks **to** the agent | `conversation.send()` |
+| `components/composer.ts` | nothing: it is the one component that talks **to** the agent | `agent.send()` |
 
 Three components read the same `Message` and each takes only what concerns it, which is why the
 delta is handed out raw rather than pre-split. Adding a fourth reader is one more line in
