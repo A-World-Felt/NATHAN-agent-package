@@ -31,7 +31,7 @@ The original framing went straight from "fit the window" to "remember across ses
 
 **The stock and the filter are not the same thing, and confusing them is a trap this document set.** Retention answers "how much do we keep", counted in messages, and belongs to whoever holds the thread. Window budget answers "how many tokens does this model accept", recomputed every iteration, and belongs to the strategy. Calling the sliding window "session memory" merges the two: it stores nothing, it selects from what it is handed. A conversation of 500 messages against a 4000-token budget keeps 500 and sends 12, with no logic in common beyond one shared rule, never cutting between a tool call and its result.
 
-Settled in [ADR-AGENT-0020](../../decisions/ADR-AGENT-0020-conversation-owns-the-session-history.md): a `Conversation` owns the stock, with storage behind a `ConversationStore` port.
+Settled in [ADR-AGENT-0020](../../decisions/ADR-AGENT-0020-conversation-owns-the-session-history.md): a `Conversation` owns the stock, with storage behind a `ConversationStore` port, and the agent holds the active one, which is what `agent.send()` reads and extends.
 
 ### `observe()` is blind to the user, and that constrains any memory strategy
 
