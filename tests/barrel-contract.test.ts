@@ -16,7 +16,6 @@ import type {
   Conversation,
   ConversationDeps,
   ConversationStore,
-  ConversationWiring,
   IterationHandler,
   LLMProvider,
   Message,
@@ -224,36 +223,37 @@ test("`.` exposes the loop's contracts and the types a run needs", async () => {
   assert.equal(reason, "completed");
 });
 
-// The conversation surface, types included: `ConversationDeps`, `ConversationWiring` and
-// `IterationHandler` are types, so each annotates a value the package produced rather than a
-// literal written alongside, and `npm run typecheck` is what enforces them.
-test("`.` exposes Conversation, its wiring, and the state a thread continues from", async () => {
+// The conversation surface, types included: `ConversationDeps` and `IterationHandler` are types,
+// so each annotates a value the package produced rather than a literal written alongside, and
+// `npm run typecheck` is what enforces them.
+test("`.` exposes the thread an agent holds: send, use, and the conversation itself", async () => {
+  const landed: IterationHandler = (state, added) => {
+    assert.equal(state.iterations >= 1, true);
+    assert.equal(added.length >= 1, true);
+  };
   const deps: AgentDeps = {
     agent: root.defineAgent({ name: "navigateur", prompt: "Tu aides une personne.", tools: [] }),
     llm: new testing.FakeLLMProvider({
-      responses: [{ content: "bonjour", toolCalls: [] }, { content: "de nouveau", toolCalls: [] }],
+      responses: [{ content: "bonjour", toolCalls: [] }],
     }),
     context: new root.SlidingWindowStrategy({
       maxTokens: 1_000,
       counter: new root.HeuristicTokenCounter(),
     }),
+    onIteration: landed,
   };
   const agent = new root.AgenticLLM(deps);
-  const landed: IterationHandler = (state, added) => {
-    assert.equal(state.iterations >= 1, true);
-    assert.equal(added.length >= 1, true);
-  };
-  const wiring: ConversationWiring = { store: new root.InMemoryConversationStore(), onIteration: landed };
+  const held: Conversation = agent.conversation;
+  const constructed: ConversationDeps = { store: new root.InMemoryConversationStore() };
+  const other = new root.Conversation(constructed);
 
-  const fromFactory: Conversation = agent.conversation(wiring);
-  const constructed: ConversationDeps = { agent, store: new root.InMemoryConversationStore() };
-  const built = new root.Conversation(constructed);
-  const result: AgentResult = await fromFactory.send("bonjour");
-  const thread: readonly Message[] = await fromFactory.messages();
+  const result: AgentResult = await agent.send("bonjour");
+  const thread: readonly Message[] = await held.messages();
   const resumed: AgentState = agent.continuedState(thread, "et maintenant");
+  agent.use(other);
 
   assert.equal(result.content, "bonjour");
   assert.equal(thread.length, 3);
   assert.equal(resumed.history.length, 4);
-  assert.deepEqual(await built.messages(), []);
+  assert.deepEqual(await agent.conversation.messages(), []);
 });

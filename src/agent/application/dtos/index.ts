@@ -53,7 +53,7 @@ export type Budget = {
 };
 
 /**
- * Everything the loop needs from the outside. Substitution happens here, by construction: the
+ * Everything the agent needs from the outside. Substitution happens here, by construction: the
  * harness passes the simulator's tools where production passes the real ones, and no table
  * mediates between them (ADR-AGENT-0010).
  */
@@ -77,6 +77,16 @@ export type AgentDeps = {
   landingInstruction?: string;
   /** Injectable clock, so a duration bound can be exercised without waiting for one. */
   now?: () => number;
+  /**
+   * Called as each iteration of `send()` lands, so an interface can render turns while a request
+   * is still running.
+   *
+   * **The one member `step` never reads.** It is the agent's own reporting hook, the way `onBuild`
+   * belongs to the sliding window's config rather than to the `ContextStrategy` port
+   * (ADR-AGENT-0016), and it is wired at construction for the same reason: what observes a run is
+   * part of the wiring, not of the request.
+   */
+  onIteration?: IterationHandler;
 };
 
 /** What a run starts from. A single utterance for now; `VoiceAgenticLLM` widens it in V4. */
@@ -105,6 +115,16 @@ export type AgentState = {
   /** Undefined while the run continues. Set exactly once, and the loop stops. */
   stopReason?: StopReason;
 };
+
+/**
+ * Called once per iteration, as soon as it lands, with the loop's state and the messages that
+ * iteration added. The smallest surface that lets an interface render turns while a request is
+ * still running: everything else it might want (which tools ran, how many tokens, whether the run
+ * is over) is already on the state.
+ *
+ * It is never awaited and never allowed to fail a request, for the reason `observe` is not either.
+ */
+export type IterationHandler = (state: AgentState, added: readonly Message[]) => void;
 
 /** What a finished run gives back to the caller. */
 export type AgentResult = {

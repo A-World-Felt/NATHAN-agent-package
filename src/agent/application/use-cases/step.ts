@@ -63,7 +63,7 @@ export function initialState(input: AgentInput, deps: AgentDeps): AgentState {
  * The state a request starts from when a thread already exists: what is already held, then what
  * was just asked. `initialState` is the case where all that is held is the agent's prompt.
  *
- * This is what `Conversation` drives `step` from, and what a caller driving the loop over an
+ * This is what `AgenticLLM.send` drives `step` from, and what a caller driving the loop over an
  * accumulated history uses instead of building an `AgentState` by hand (ADR-AGENT-0020).
  *
  * The counters restart at zero, the clock included: a budget bounds one request, not a session
@@ -286,7 +286,7 @@ async function observe(deps: AgentDeps, exchange: Message[]): Promise<void> {
  * Hand the request the run starts from to the context strategy, once, before anything is sent.
  *
  * The user's message is not produced by an iteration: it is appended to the history before the
- * first one, by `initialState` for a single run and by `Conversation.send` for a thread. The first
+ * first one, by `initialState` for a single run and by `AgenticLLM.send` for a thread. The first
  * `step` is therefore the only place that sees it in **both** cases, and `iterations === 0` is what
  * recognises it. Leaving the observation to the caller instead would fix a conversation and leave
  * `run()` blind, which is the defect ADR-AGENT-0020 records: a memory strategy would never read the
