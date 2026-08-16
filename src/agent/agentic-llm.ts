@@ -1,10 +1,10 @@
-import type { Message } from "../../../llm/models/index.js";
-import { InMemoryConversationStore } from "../../infrastructure/index.js";
-import type { ConversationStore } from "../../interfaces/index.js";
-import type { AgentDeps, AgentInput, AgentResult, AgentState } from "../dtos/index.js";
+import type { Message } from "../llm/models/index.js";
+import type { AgentDeps, AgentInput, AgentResult, AgentState } from "./application/dtos/index.js";
+import { continuedState, initialState, step, toResult } from "./application/use-cases/step.js";
 import { Conversation } from "./conversation.js";
 import type { IterationHandler } from "./conversation.js";
-import { continuedState, initialState, step, toResult } from "./step.js";
+import { InMemoryConversationStore } from "./infrastructure/index.js";
+import type { ConversationStore } from "./interfaces/index.js";
 
 /**
  * What `conversation()` lets a caller choose. The agent is the instance the factory is called on,

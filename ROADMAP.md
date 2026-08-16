@@ -158,12 +158,16 @@ src/
       gemini/…                   GeminiVoiceProvider
       azure/…                    AzureVoiceProvider
   agent/
+    agentic-llm.ts               AgenticLLM (class: the facade, and the active thread it holds)
+    conversation.ts              Conversation (class: the thread and its store)
+    voice-agentic-llm.ts         VoiceAgenticLLM (class)   [V4]
     models/agent-definition.ts   AgentDefinition
     services/define-agent.ts     defineAgent (pure)
-    services/step.ts             step(state, deps) (pure: one iteration)
-    application/dtos/index.ts    AgentDeps · AgentInput · AgentResult · AgentState
-    application/use-cases/agentic-llm.ts        AgenticLLM (class: public API)
-    application/use-cases/voice-agentic-llm.ts  VoiceAgenticLLM (class)   [V4]
+    services/drop-landing-instruction.ts   dropLandingInstruction (pure)
+    interfaces/conversation-store.ts       ConversationStore
+    infrastructure/in-memory-conversation-store.ts   InMemoryConversationStore
+    application/dtos/index.ts    AgentDeps · AgentInput · AgentResult · AgentState · IterationHandler
+    application/use-cases/step.ts    step(state, deps): one iteration, and the states it starts from
   testing/                        → exported by "./testing", never in prod
     fake-llm-provider.ts         FakeLLMProvider (2nd LLMProvider implementation)
     fake-app.ts · define-scenario.ts · run-scenario.ts · run-matrix.ts

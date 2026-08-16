@@ -102,13 +102,17 @@ src/
     index.ts
 
   agent/                        # the app
+    agentic-llm.ts                AgenticLLM, a CLASS: the framework's facade (public API)
+    conversation.ts               Conversation: the thread and its store
+    voice-agentic-llm.ts          VoiceAgenticLLM (V4), same placement as the facade
     models/agent-definition.ts
     services/define-agent.ts      pure: invokes no port, imports only models/
+    services/drop-landing-instruction.ts   pure
+    interfaces/conversation-store.ts       ConversationStore
+    infrastructure/in-memory-conversation-store.ts
     application/
       dtos/index.ts               AgentDeps, AgentInput, AgentResult, AgentState
       use-cases/step.ts           one iteration; a function, but it calls ports
-      use-cases/agentic-llm.ts    AgenticLLM, a CLASS (public API)
-      use-cases/voice-agentic-llm.ts   VoiceAgenticLLM (V4)
     testing/                      the agent test harness (→ ./testing); names TBD
       fake-app.ts                   shared-state simulator (≠ mock)
       define-scenario.ts
@@ -153,6 +157,7 @@ Each framework follows the same pattern:
 4. Function that takes a port and orchestrates → `application/use-cases/`
 5. Class implementing a port → `providers/<vendor>/` when the implementations differ by **supplier** (`llm/providers/ollama/`), `strategies/<name>/` when they differ by **algorithm** (`context/strategies/sliding-window/`), `infrastructure/` for the remaining concrete adapters with real I/O (`ADR-AGENT-0016`). **The port carries the same word as the folder**: `LLMProvider` for `llm/`, `ContextStrategy` for `context/`.
 6. Shipped test tooling for a framework (fake, harness, conformance check) → `<framework>/testing/`, reached only via the `./testing` barrel
+7. The framework's **facade**, the class a consumer holds and whatever state it owns → the framework's own root (`agent/agentic-llm.ts`, `agent/conversation.ts`). It is not a use-case: `application/use-cases/` holds the mechanics one call deep (`step`), and the facade is what wraps them (`ADR-AGENT-0009`). `VoiceAgenticLLM` lands beside it in V4, for the same reason.
 
 ### Classes vs functions: the rule that matters
 

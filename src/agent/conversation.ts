@@ -1,9 +1,9 @@
-import type { Message } from "../../../llm/models/index.js";
-import type { ConversationStore } from "../../interfaces/index.js";
-import { dropLandingInstruction } from "../../services/index.js";
-import type { AgentInput, AgentResult, AgentState } from "../dtos/index.js";
+import type { Message } from "../llm/models/index.js";
 import type { AgenticLLM } from "./agentic-llm.js";
-import { toResult } from "./step.js";
+import type { AgentInput, AgentResult, AgentState } from "./application/dtos/index.js";
+import { toResult } from "./application/use-cases/step.js";
+import type { ConversationStore } from "./interfaces/index.js";
+import { dropLandingInstruction } from "./services/index.js";
 
 /**
  * Called once per iteration, as soon as it lands, with the loop's state and the messages that

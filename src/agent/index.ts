@@ -5,5 +5,7 @@ export * from "./services/index.js";
 export * from "./infrastructure/index.js";
 export * from "./application/dtos/index.js";
 export * from "./application/use-cases/step.js";
-export * from "./application/use-cases/conversation.js";
-export * from "./application/use-cases/agentic-llm.js";
+// The framework's facade and the thread it holds sit at the root: they are what a consumer holds,
+// not one more use-case among the loop's mechanics (ADR-AGENT-0009, ADR-AGENT-0020).
+export * from "./conversation.js";
+export * from "./agentic-llm.js";

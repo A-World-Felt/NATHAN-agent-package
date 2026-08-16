@@ -1,12 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { AgenticLLM, defineAgent, toResult } from "../../../../dist/agent/index.js";
-import type { AgentDeps } from "../../../../dist/agent/index.js";
-import { HeuristicTokenCounter, SlidingWindowStrategy } from "../../../../dist/context/index.js";
-import type { ContextStrategy } from "../../../../dist/context/index.js";
-import type { LLMProvider, LLMResponse } from "../../../../dist/llm/index.js";
-import type { Tool } from "../../../../dist/tools/index.js";
-import { FakeLLMProvider } from "../../../../dist/testing/index.js";
+import { AgenticLLM, defineAgent, toResult } from "../../dist/agent/index.js";
+import type { AgentDeps } from "../../dist/agent/index.js";
+import { HeuristicTokenCounter, SlidingWindowStrategy } from "../../dist/context/index.js";
+import type { ContextStrategy } from "../../dist/context/index.js";
+import type { LLMProvider, LLMResponse } from "../../dist/llm/index.js";
+import type { Tool } from "../../dist/tools/index.js";
+import { FakeLLMProvider } from "../../dist/testing/index.js";
 
 function wideContext(): ContextStrategy {
   return new SlidingWindowStrategy({ maxTokens: 100_000, counter: new HeuristicTokenCounter() });

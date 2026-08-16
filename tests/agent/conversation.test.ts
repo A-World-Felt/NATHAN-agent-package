@@ -6,13 +6,13 @@ import {
   DEFAULT_LANDING_INSTRUCTION,
   defineAgent,
   InMemoryConversationStore,
-} from "../../../../dist/agent/index.js";
-import type { AgentDeps, AgentState, ConversationStore } from "../../../../dist/agent/index.js";
-import { HeuristicTokenCounter, SlidingWindowStrategy } from "../../../../dist/context/index.js";
-import type { ContextStrategy } from "../../../../dist/context/index.js";
-import type { LLMResponse, Message } from "../../../../dist/llm/index.js";
-import type { Tool } from "../../../../dist/tools/index.js";
-import { FakeLLMProvider } from "../../../../dist/testing/index.js";
+} from "../../dist/agent/index.js";
+import type { AgentDeps, AgentState, ConversationStore } from "../../dist/agent/index.js";
+import { HeuristicTokenCounter, SlidingWindowStrategy } from "../../dist/context/index.js";
+import type { ContextStrategy } from "../../dist/context/index.js";
+import type { LLMResponse, Message } from "../../dist/llm/index.js";
+import type { Tool } from "../../dist/tools/index.js";
+import { FakeLLMProvider } from "../../dist/testing/index.js";
 
 const PROMPT = "Tu aides une personne a naviguer dans l'application.";
 
